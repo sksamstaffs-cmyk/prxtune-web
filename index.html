@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRX Tune · Reprogramación de centralitas</title>
+<meta name="description" content="PRX Tune: reprogramación de centralitas. Busca tu coche y consulta la potencia de serie y con Stage 1, 1+, 2 y 3.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,500;0,700;1,800;1,900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--fl:#e6ff00;--fl2:#c9e000;--bg:#0a0a0a;--p1:#141414;--p2:#1e1e1e;--line:#2c2c2c;--grey:#8b8b8b;--ink:#f2f2f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Saira,sans-serif;font-style:italic;font-weight:900;line-height:1.05;margin:0}
+a{color:var(--fl)}
+button,select,input{font:inherit;font-size:16px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.btn{background:var(--fl);color:#000;border:0;border-radius:4px;padding:11px 20px;min-height:44px;font-family:Saira;font-weight:700;cursor:pointer;transform:skewX(-8deg)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--fl);outline-offset:2px}
+select,input{background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-height:44px;width:100%}
+.note{font-size:13px;color:var(--grey)}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="cfgWarn">Falta configurar la conexión con Supabase (config.js).</div>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:rgba(10,10,10,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:20px;height:68px}
+header img{height:40px;width:auto}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;padding:10px 12px;font-weight:600;font-family:Saira}
+nav a:hover{color:var(--fl)}
+@media(max-width:760px){nav a.hide{display:none}header img{height:30px}}
+</style>
+<header><div class="wrap">
+  <a href="#inicio" aria-label="Inicio"><img src="logo.png" alt="PRX Tune"></a>
+  <nav>
+    <a href="#proyectos">Proyectos</a>
+    <a href="#servicios" class="hide">Servicios</a>
+    <a href="#contacto" class="hide">Contacto</a>
+    <button class="btn" id="navLogin">Área miembros</button>
+  </nav>
+</div></header>
+
+<div id="publico">
+<style>
+#inicio{background:radial-gradient(ellipse at 70% 0%,#2a3000 0%,var(--bg) 60%);padding:56px 0 64px;border-bottom:4px solid var(--fl)}
+#inicio .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:40px;align-items:center}
+#inicio h1{font-size:clamp(34px,5vw,54px)}
+#inicio h1 span{color:var(--fl)}
+#inicio p{color:#c8c8c8;max-width:46ch}
+.finder{background:var(--p1);border:1px solid var(--line);border-radius:8px;padding:22px}
+.finder h2{font-size:22px;margin-bottom:14px}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.steps label{font-size:13px;color:var(--grey);display:block;margin-bottom:4px}
+@media(max-width:860px){#inicio .grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="inicio"><div class="wrap grid">
+  <div>
+    <h1>Más potencia.<br><span>Archivos probados.</span></h1>
+    <p>Reprogramación de centralitas diésel y gasolina: Stage 1, 1+, 2 y 3, multimapa y launch control. Elige tu coche y mira lo que podemos sacarle.</p>
+    <a class="btn" href="#proyectos" style="display:inline-block;text-decoration:none;line-height:22px">Buscar mi coche</a>
+  </div>
+  <div class="finder" id="proyectos">
+    <h2>Busca tu coche</h2>
+    <div class="steps">
+      <div><label for="sMarca">Marca</label><select id="sMarca"></select></div>
+      <div><label for="sModelo">Modelo</label><select id="sModelo" disabled></select></div>
+      <div><label for="sGen">Generación</label><select id="sGen" disabled></select></div>
+      <div><label for="sMotor">Motor</label><select id="sMotor" disabled></select></div>
+    </div>
+    <div id="result" style="margin-top:18px"></div>
+    <p class="note" style="margin:12px 0 0">Catálogo provisional: potencias de serie a revisar y ganancias estimadas. Se sustituirá por la base de datos definitiva.</p>
+  </div>
+</div></section>
+
+<style>
+.rhead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-bottom:12px}
+.rhead b{font-family:Saira;font-style:italic;font-size:20px}
+.rhead span{color:var(--grey);font-size:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px 14px;min-height:44px;cursor:pointer;font-family:Saira;font-weight:700}
+.tabs button[aria-pressed=true]{background:var(--fl);color:#000;border-color:var(--fl)}
+.bars{display:grid;gap:10px}
+.bar .lbl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.bar .lbl b{font-family:Saira;font-size:18px}
+.track{height:14px;background:var(--p2);border-radius:2px;overflow:hidden}
+.fill{height:100%;background:var(--grey);transition:width .5s}
+.fill.up{background:var(--fl)}
+.gain{color:var(--fl);font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.opts span{font-size:13px;border:1px solid var(--line);border-radius:20px;padding:4px 10px;color:#cfcfcf}
+.consult{background:#1b1f00;border:1px solid var(--fl);border-radius:6px;padding:18px}.consult b{font-family:Saira;font-style:italic;font-size:22px;color:var(--fl)}.consult p{margin:6px 0 12px;color:#ddd}.consult .btn{display:inline-block;text-decoration:none;line-height:22px}
+.empty{color:var(--grey);border:1px dashed var(--line);border-radius:6px;padding:22px;text-align:center}
+</style>
+
+<style>
+#servicios{padding:64px 0;background:var(--p1)}
+#servicios h2,#contacto h2{font-size:clamp(28px,4vw,40px);margin-bottom:24px}
+.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px;background:var(--line);border:1px solid var(--line)}
+.svc div{background:var(--p1);padding:22px}
+.svc h3{font-size:22px;color:var(--fl);margin-bottom:6px}
+.svc p{margin:0;color:#c8c8c8;font-size:15px}
+</style>
+<section id="servicios"><div class="wrap">
+  <h2>Qué hacemos</h2>
+  <div class="svc">
+    <div><h3>Stage 1</h3><p>Coche de serie. Ajuste de par, soplado e inyección con márgenes seguros.</p></div>
+    <div><h3>Stage 1+</h3><p>Para escape y admisión mejorados. Un paso más de respuesta.</p></div>
+    <div><h3>Stage 2</h3><p>Turbo mejorado y periféricos. Mapa hecho a medida en banco.</p></div>
+    <div><h3>Multimapa</h3><p>Cambia de mapa al vuelo: serie, potencia o económico.</p></div>
+    <div><h3>Launch y rolling</h3><p>Salida limitada a las rpm que quieras, anti-lag en marcha y hardcut configurable.</p></div>
+    <div><h3>Stage 3</h3><p>Preparaciones serias hechas a medida. Consúltanos tu proyecto.</p></div>
+  </div>
+</div></section>
+
+<style>
+#contacto{padding:64px 0;border-top:4px solid var(--fl)}
+#contacto .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+#contacto form{display:grid;gap:10px}
+footer{padding:24px 0;color:var(--grey);font-size:13px;border-top:1px solid var(--line)}
+</style>
+<section id="contacto"><div class="wrap grid">
+  <div>
+    <h2>Pide tu archivo</h2>
+    <p style="color:#c8c8c8">Cuéntanos el coche y lo que buscas. Te respondemos con precio y plazo.</p>
+    <p class="note">Las modificaciones de potencia en vehículos de vía pública requieren homologación en ITV. Archivos destinados a uso en competición.</p>
+  </div>
+  <form id="fContacto">
+    <input id="cNombre" placeholder="Nombre" required>
+    <input id="cEmail" type="email" placeholder="Email" required>
+    <input id="cTel" type="tel" placeholder="Teléfono">
+    <input id="cCoche" placeholder="Coche, motor y matrícula">
+    <textarea id="cMsj" rows="3" placeholder="¿Qué buscas?" style="background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:inherit"></textarea>
+    <button class="btn" id="cBtn">Enviar</button>
+    <p class="note" id="cMsg" hidden></p>
+  </form>
+</div></section>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;place-items:center;z-index:50;padding:16px}
+.modal.on{display:grid}
+.modal form{background:var(--p1);border:1px solid var(--line);border-top:4px solid var(--fl);border-radius:8px;padding:28px;width:min(400px,100%);display:grid;gap:12px}
+.modal h2{font-size:26px}
+.err{color:#ff6b6b;margin:0}
+.linkbtn{background:none;border:0;color:var(--grey);text-decoration:underline;cursor:pointer;padding:0;font-size:14px;justify-self:start}
+</style>
+<div id="login" class="modal" role="dialog" aria-modal="true" aria-labelledby="lgT">
+  <form id="fLogin">
+    <h2 id="lgT">Área de miembros</h2>
+    <input id="lEmail" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="lPass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <p id="lErr" class="err" hidden></p>
+    <div style="display:flex;gap:8px"><button class="btn" id="lBtn">Entrar</button><button type="button" class="btn ghost" id="lCancel">Cancelar</button></div>
+    <button type="button" class="linkbtn" id="lForgot">He olvidado mi contraseña</button>
+    <button type="button" class="linkbtn" id="lToReg" style="color:var(--fl)">¿No tienes cuenta? Regístrate</button>
+  </form>
+</div>
+<div id="registro" class="modal" role="dialog" aria-modal="true" aria-labelledby="rgT">
+  <form id="fReg">
+    <h2 id="rgT">Crear cuenta</h2>
+    <input id="rNombre" placeholder="Nombre o taller" autocomplete="organization" required>
+    <input id="rTel" type="tel" placeholder="Teléfono" autocomplete="tel" required>
+    <input id="rEmail" type="email" placeholder="Email" autocomplete="email" required>
+    <input id="rPass" type="password" placeholder="Contraseña (mínimo 8)" autocomplete="new-password" minlength="8" required>
+    <p id="rErr" class="err" hidden></p>
+    <div style="display:flex;gap:8px"><button class="btn" id="rBtn">Registrarme</button><button type="button" class="btn ghost" id="rCancel">Cancelar</button></div>
+    <p class="note" style="margin:0">Te enviaremos un email para confirmar tu dirección. Después, PRX Tune valida la cuenta y ya puedes agendar trabajos.</p>
+  </form>
+</div>
+<div id="newpass" class="modal" role="dialog" aria-modal="true" aria-labelledby="npT">
+  <form id="fNewPass">
+    <h2 id="npT">Elige tu contraseña</h2>
+    <input id="npPass" type="password" placeholder="Nueva contraseña (mínimo 8)" autocomplete="new-password" minlength="8" required>
+    <input id="npPass2" type="password" placeholder="Repite la contraseña" autocomplete="new-password" minlength="8" required>
+    <p id="npErr" class="err" hidden></p>
+    <button class="btn">Guardar contraseña</button>
+  </form>
+</div>
+
+<style>
+#privado{display:none;padding:28px 0 64px}
+#privado.on{display:block}
+.ptop{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px}
+.ptop h1{font-size:clamp(26px,4vw,38px)}
+.ptop .who{margin-left:auto;color:var(--grey)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:22px}
+.stats div{background:var(--p1);border:1px solid var(--line);border-radius:6px;padding:14px}
+.stats b{display:block;font-family:Saira;font-style:italic;font-size:32px;color:var(--fl);line-height:1.1}
+.stats span{font-size:14px;color:var(--grey)}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}
+@media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--p1);border:1px solid var(--line);border-radius:8px;padding:18px}
+.panel h2{font-size:22px;margin-bottom:12px}
+.calh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.calh b{font-family:Saira;font-size:18px;flex:1;text-transform:capitalize}
+.calh button{background:var(--p2);border:1px solid var(--line);color:var(--ink);width:44px;height:44px;border-radius:4px;cursor:pointer}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal .dn{font-size:12px;color:var(--grey);text-align:center;padding:4px 0}
+.cal button{background:var(--p2);border:1px solid transparent;color:var(--ink);border-radius:4px;min-height:58px;padding:4px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.cal button.out{opacity:.3}
+.cal button.today{border-color:var(--fl)}
+.cal button.sel{background:#2b3000;border-color:var(--fl)}
+.cal i{font-style:normal;font-size:11px;background:var(--fl);color:#000;border-radius:2px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal i.otro{background:#444;color:#ddd}
+.slots{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.slots h3{font-size:18px;margin-bottom:8px;text-transform:capitalize}
+.slots .turno{font-size:13px;color:var(--grey);margin:10px 0 4px}
+.slot{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px;border-radius:4px;background:var(--p2);margin-bottom:4px;min-height:44px}
+.slot b{font-family:Saira;font-size:15px}
+.slot.busy{border-left:4px solid var(--fl)}
+.slot.busy.hecho{border-left-color:var(--grey)}
+.slot.otro{opacity:.6}
+.slot button{background:transparent;border:1px dashed var(--line);color:var(--grey);border-radius:4px;min-height:36px;cursor:pointer;text-align:left;padding:4px 10px}
+.slot button:hover{border-color:var(--fl);color:var(--fl)}
+.jform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.jform .full{grid-column:1/-1}
+.jform label{font-size:13px;color:var(--grey)}
+.arch{margin-top:20px}
+.bar2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.bar2 h2{margin:0;flex:1}
+.bar2 input{max-width:320px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--grey);font-weight:500;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.mat{font-family:Saira;font-weight:700;background:#fff;color:#000;border-left:6px solid #1f4fd1;padding:1px 6px;border-radius:2px;white-space:nowrap}
+.st{font-size:12px;border-radius:20px;padding:2px 9px;white-space:nowrap}
+.st.pendiente{background:#3a3a3a}.st.hecho{background:var(--fl);color:#000}
+.dl{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:6px 10px;min-height:36px;cursor:pointer;font-size:13px;margin:2px;display:inline-block}
+.dl:hover{border-color:var(--fl);color:var(--fl)}
+.dl.warn{border-color:#7a2b2b;color:#ff8b8b}
+@media(max-width:700px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--grey)}.stack td:empty{display:none}}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--fl);color:#000;padding:10px 16px;border-radius:4px;font-weight:600;display:none;z-index:60;max-width:90vw}
+#cfgWarn{display:none;background:#5a1d1d;color:#fff;padding:10px 20px;font-size:14px;text-align:center}
+</style>
+<main id="privado"><div class="wrap">
+  <div id="pendiente" class="panel" hidden style="max-width:640px;margin:20px auto;text-align:center;border-top:4px solid var(--fl)">
+    <h2>Cuenta pendiente de validación</h2>
+    <p>Hemos recibido tu registro. En cuanto PRX Tune valide tu cuenta podrás agendar trabajos y subir archivos.</p>
+    <button class="btn ghost" id="logout2">Salir</button>
+  </div>
+  <div id="panelOk">
+  <div class="ptop">
+    <h1>Panel de trabajos</h1>
+    <span class="who" id="who"></span>
+    <button class="btn ghost" id="logout">Salir</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="cols">
+    <div class="panel">
+      <div class="calh"><button id="prev" aria-label="Mes anterior">‹</button><b id="mes"></b><button id="next" aria-label="Mes siguiente">›</button></div>
+      <div class="cal" id="cal"></div>
+      <div class="slots" id="slots"></div>
+    </div>
+    <div class="panel">
+      <h2>Agendar trabajo</h2>
+      <form id="fJob" class="jform">
+        <div><label for="jFecha">Fecha</label><input id="jFecha" type="date" required></div>
+        <div><label for="jHora">Hora</label><select id="jHora"></select></div>
+        <div><label for="jMat">Matrícula</label><input id="jMat" placeholder="1234 ABC" required></div>
+        <div><label for="jMarca">Marca y modelo</label><input id="jMarca" placeholder="Seat León 1P" required></div>
+        <div><label for="jMotor">Motor</label><input id="jMotor" placeholder="2.0 TDI 170 BMN"></div>
+        <div><label for="jEcu">Centralita</label><input id="jEcu" placeholder="EDC16U34"></div>
+        <div><label for="jTipo">Trabajo</label><select id="jTipo"><option>Stage 1</option><option>Stage 1+</option><option>Stage 2</option><option>Stage 3</option><option>Multimapa</option><option>Otro</option></select></div>
+        <div id="jClienteBox"><label for="jCliente">Miembro</label><select id="jCliente"></select></div>
+        <div class="full"><label for="jNotas">Notas</label><input id="jNotas" placeholder="Opcional"></div>
+        <div class="full"><label for="jFile">Archivo original (lectura)</label><input id="jFile" type="file"></div>
+        <div class="full"><button class="btn" id="jBtn">Guardar trabajo</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="arch"><div class="panel">
+    <div class="bar2"><h2>Quitar DTC · EDC15P</h2></div>
+    <div class="jform">
+      <div class="full"><label for="dFile">Lectura EDC15P (512 KB)</label><input id="dFile" type="file" accept=".bin,.ori,.mod,.org"></div>
+      <div class="full"><label for="dCodes">Códigos a quitar (separados por coma: P0401, 16785…)</label><input id="dCodes" placeholder="P0401, P0101"></div>
+      <div class="full"><button class="btn" id="dBtn" type="button">Quitar y corregir checksum</button></div>
+    </div>
+    <div id="dOut" class="note" style="margin-top:10px"></div>
+    <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Ver DTC que tiene el archivo</summary><div id="dList" class="opts"></div></details>
+    <p class="note">Se quita en los 3 codings (cuenta de defecto 65535, curación 0) y el checksum se corrige solo. El archivo se procesa en tu navegador.</p>
+  </div></div>
+  <div class="arch"><div class="panel">
+    <div class="bar2"><h2>Archivo de trabajos</h2><input id="q" placeholder="Buscar matrícula, modelo, ECU…"></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Fecha y hora</th><th>Matrícula</th><th>Vehículo</th><th>ECU</th><th>Trabajo</th><th>Miembro</th><th>Estado</th><th>Archivos</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div></div>
+  <div class="arch" id="miembrosBox" hidden><div class="panel">
+    <div class="bar2"><h2>Miembros</h2><span class="note" id="pendCount"></span></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Alta</th><th>Nombre</th><th>Contacto</th><th>Estado</th><th></th></tr></thead><tbody id="memRows"></tbody></table></div>
+  </div></div>
+  <div class="arch" id="adminBox" hidden><div class="panel">
+    <div class="bar2"><h2>Solicitudes de la web</h2></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Nombre</th><th>Contacto</th><th>Coche</th><th>Mensaje</th><th></th></tr></thead><tbody id="solRows"></tbody></table></div>
+  </div></div>
+  </div>
+</div></main>
+
+<footer><div class="wrap">© PRX Tune · Reprogramación de centralitas · prxtune.com</div></footer>
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="cars.js"></script>
+<script src="edc15dtc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
