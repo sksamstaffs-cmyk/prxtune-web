@@ -66,7 +66,7 @@ if (destino) destino.insertAdjacentHTML('beforebegin', `
   <div class="intro">
     <div>
       <p style="color:#c8c8c8;margin-top:0">¿Tienes taller y quieres ofrecer reprogramación con PRX Tune? Cuéntanos quién eres, qué equipos tienes y qué experiencia llevas. Revisamos cada solicitud y te llamamos.</p>
-      <ul><li>Reprogramaciones hechas y probadas por nosotros para cada coche.</li><li>Agenda de trabajos y archivo de cada vehículo en el área de miembros.</li><li>Soporte directo con PRX Tune.</li></ul>
+      <ul><li>Reprogramaciones hechas por nosotros para cada coche.</li><li>Agenda de trabajos y archivo de cada vehículo en el área de miembros.</li><li>Soporte directo con PRX Tune.</li></ul>
     </div>
     <div class="aviso"><b>No vendemos mapas ni archivos sueltos.</b> Cada reprogramación la hacemos nosotros o un taller de nuestra red, para un coche concreto y a partir de su lectura original.</div>
   </div>
