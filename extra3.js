@@ -38,7 +38,7 @@ async function usarCatalogoBD() {
   sel.innerHTML = '<option value="">Elige marca</option>' + marcas.map(m => `<option>${esc(m)}</option>`).join('');
   sel.value = ''; sel.dispatchEvent(new Event('change'));
   const nota = document.querySelector('#proyectos .note');
-  if (nota) nota.textContent = `${CARS.length} motores en el catálogo. Potencias orientativas: la cifra real depende del archivo hecho para tu coche.`;
+  if (nota) nota.textContent = `${CARS.length} motores en el catálogo. Potencias orientativas: la cifra real depende de la reprogramación hecha para tu coche.`;
 }
 usarCatalogoBD();
 
