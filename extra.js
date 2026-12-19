@@ -1,5 +1,5 @@
 // PRX Tune · apartados extra: "Cómo trabajamos", "Preguntas frecuentes" (parte pública) y "Mi cuenta" (miembros)
-{
+(() => {
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -89,4 +89,4 @@ document.addEventListener('submit', async e => {
   $('cuMsg').textContent = error ? 'No se ha podido guardar.' : 'Guardado. Recarga para verlo en el panel.';
 }, true);
 sb.auth.onAuthStateChange((ev, s) => { if (s?.user) setTimeout(cargarCuenta, 300); });
-}
+})();
