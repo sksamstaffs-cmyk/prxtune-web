@@ -46,7 +46,7 @@ document.head.appendChild(css);
 const hero = document.querySelector('#inicio .wrap');
 if (hero) hero.insertAdjacentHTML('afterend', `<div class="wrap carband">${CAR}<div class="road"></div></div>`);
 const inicio = $('inicio');
-const TXT = ['STAGE 1','STAGE 1+','STAGE 2','STAGE 3','MULTIMAPA','LAUNCH CONTROL','ROLLING','CHECKSUM AUTOMÁTICO','PROBADO EN BANCO'];
+const TXT = ['STAGE 1','STAGE 1+','STAGE 2','STAGE 3','MULTIMAPA','LAUNCH CONTROL','ROLLING','CHECKSUM AUTOMÁTICO'];
 const linea = TXT.map(t => `<span>${t}</span><span>✦</span>`).join('');
 if (inicio) inicio.insertAdjacentHTML('afterend', `<div class="franja" aria-hidden="true"><div>${linea}${linea}</div></div>`);
 
