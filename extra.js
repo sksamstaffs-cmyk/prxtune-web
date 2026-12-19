@@ -1,5 +1,13 @@
 // PRX Tune · apartados extra: "Cómo trabajamos", "Preguntas frecuentes" (parte pública) y "Mi cuenta" (miembros)
 (() => {
+/* ---------- Logo PRX: volver al inicio ---------- */
+document.querySelector('header a[href="#inicio"]')?.addEventListener('click', e => {
+  e.preventDefault();
+  document.getElementById('privado')?.classList.remove('on');
+  const pub = document.getElementById('publico'); if (pub) pub.style.display = '';
+  history.replaceState(null, '', location.pathname);
+  scrollTo({ top: 0, behavior: 'smooth' });
+});
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
