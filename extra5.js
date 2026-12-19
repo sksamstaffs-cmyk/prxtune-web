@@ -18,7 +18,7 @@ css.textContent = `
 .dsc article:hover img{transform:scale(1.05)}
 .dsc article::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.92))}
 .dsc article.sinfoto{background:repeating-linear-gradient(-45deg,#151515 0 14px,#101010 14px 28px)}
-.dsc article.sinfoto .big{position:absolute;top:18px;left:18px;right:18px;font-family:Saira;font-weight:800;font-style:italic;font-size:54px;line-height:1;color:rgba(230,255,0,.12);text-transform:uppercase;word-break:break-word}
+.dsc article.sinfoto .big{position:absolute;top:18px;left:18px;right:18px;font-family:Saira;font-weight:800;font-style:italic;font-size:clamp(34px,4.5vw,54px);line-height:1;color:rgba(230,255,0,.12);text-transform:uppercase;white-space:nowrap;overflow:hidden}
 .dsc .txt{padding:18px;border-left:4px solid var(--fl)}
 .dsc h3{font-family:Saira;font-style:italic;font-size:28px;margin:0 0 4px;color:var(--fl);text-transform:uppercase}
 .dsc p{margin:0;color:#ddd;font-size:15px}
