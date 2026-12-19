@@ -34,7 +34,7 @@ document.head.appendChild(css);
 const PASOS = [
   ['Lectura', 'Leemos la centralita de tu coche y guardamos el archivo original.'],
   ['Archivo a medida', 'Preparamos el mapa para tu coche y su estado: serie, escape, turbo…'],
-  ['Grabación', 'Grabamos el archivo modificado con el checksum corregido.'],
+  ['Grabación', 'Grabamos la reprogramación en la centralita de tu coche.'],
   ['Prueba', 'Comprobamos que todo funciona. El original queda guardado por si quieres volver a serie.']
 ];
 const FAQ = [
