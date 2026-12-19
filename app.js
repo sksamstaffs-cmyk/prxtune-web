@@ -26,7 +26,7 @@ function render() {
   const car = CARS.find(c => c[0] === sM.value && c[1] === sMo.value && c[2] === sG.value && c[3] === sE.value);
   const r = $('result');
   if (!car) { r.innerHTML = '<div class="empty">Elige marca, modelo, generación y motor para ver los stages disponibles.</div>'; return; }
-  const [, , , motor, cv, nm, fuel, ecu] = car; const s = STAGES[stageSel]; const f = (F[fuel] || F.D)[stageSel];
+  const [, , , motor, cv, nm, fuel, ecu] = car; const s = STAGES[stageSel]; const ov = car[8] && car[8][stageSel]; const f = ov ? [ov[0] / cv, ov[1] / nm] : (F[fuel] || F.D)[stageSel];
   const hp = f ? Math.round(cv * f[0]) : 0, tq = f ? Math.round(nm * f[1]) : 0, maxH = cv * 1.5, maxT = nm * 1.5;
   const bar = (l, v, u, max, up, g) => `<div class="bar"><div class="lbl"><span>${l}${g ? ` <span class="gain">+${g} ${u}</span>` : ''}</span><b>${v} ${u}</b></div><div class="track"><div class="fill${up ? ' up' : ''}" style="width:${v / max * 100}%"></div></div></div>`;
   r.innerHTML = `<div class="rhead"><b>${esc(sM.value + ' ' + sMo.value)}</b><span>${esc(motor)}${ecu ? ' · ' + esc(ecu) : ''}</span></div>
