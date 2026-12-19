@@ -39,10 +39,11 @@ const PASOS = [
 ];
 const FAQ = [
   ['¿Qué es cada stage?', 'Stage 1 es para coche de serie. Stage 1+ para escape y admisión mejorados. Stage 2 para turbo mejorado. Stage 3 es una preparación a medida: consúltanos.'],
-  ['¿Las potencias del buscador son exactas?', 'Son orientativas. Cada coche es distinto según su estado, kilómetros y piezas; la cifra real depende del archivo hecho para tu coche.'],
+  ['¿Las potencias del buscador son exactas?', 'Son orientativas. Cada coche es distinto según su estado, kilómetros y piezas; la cifra real depende de la reprogramación hecha para tu coche.'],
   ['¿Se puede volver a serie?', 'Sí. Guardamos siempre la lectura original de tu centralita.'],
-  ['¿Es legal circular con el coche modificado?', 'Una modificación de potencia en un coche que circula por vía pública debe homologarse en la ITV. Nuestros archivos están pensados para uso en competición.'],
-  ['Soy taller, ¿cómo trabajo con vosotros?', 'Crea tu cuenta en «Área miembros». En cuanto la validemos podrás agendar trabajos en el calendario, subir las lecturas y descargar tus archivos.'],
+  ['¿Es legal circular con el coche modificado?', 'Una modificación de potencia en un coche que circula por vía pública debe homologarse en la ITV. Nuestras reprogramaciones están pensadas para uso en competición.'],
+  ['¿Vendéis mapas o archivos?', 'No. No vendemos mapas, archivos ni damos sueltos. Cada reprogramación la hacemos nosotros o un taller de nuestra red, para un coche concreto y a partir de su lectura original.'],
+  ['Soy taller, ¿cómo trabajo con vosotros?', 'Rellena el formulario «Trabaja con nosotros» contándonos tu taller, tus equipos y tu experiencia. Lo revisamos y, si encajamos, te damos acceso al área de miembros.'],
   ['¿Cómo pido presupuesto?', 'Desde el formulario de contacto de esta página. Indica coche, motor y lo que buscas.']
 ];
 const serv = $('servicios');
