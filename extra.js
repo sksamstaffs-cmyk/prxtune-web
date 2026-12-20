@@ -79,6 +79,7 @@ if (ok) {
       <div class="full"><label>Email</label><input id="cuEmail" disabled></div>
       <div class="full"><button class="btn" id="cuBtn">Guardar cambios</button> <span class="note" id="cuMsg"></span></div>
     </form>
+    <button class="dl" type="button" id="changePassword">Cambiar contraseña</button>
   </div></div>`);
 }
 async function cargarCuenta() {

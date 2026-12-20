@@ -53,8 +53,29 @@ render();
 const CFG = window.PRX_CONFIG || {};
 const configured = CFG.url && !/PEGAR/.test(CFG.url) && CFG.anonKey && !/PEGAR/.test(CFG.anonKey);
 if (!configured) $('cfgWarn').style.display = 'block';
-const authFlow = (/type=(invite|recovery|signup)/.exec(location.hash) || [])[1];
-const sb = window.prxClient = configured ? supabase.createClient(CFG.url, CFG.anonKey) : null;
+let authFlow = (/type=(invite|recovery|signup)/.exec(location.hash) || [])[1];
+// El SDK gestiona la sesión y su renovación. Nunca almacenamos el campo de contraseña.
+let remembered = true;
+try { remembered = sessionStorage.getItem('prx-tab') !== '1' && localStorage.getItem('prx-remember') !== 'no'; } catch { remembered = false; }
+$('keepLogin').checked = remembered;
+const temporary = new Map();
+const authStorage = {
+  getItem(key) {
+    try { return (remembered ? localStorage : sessionStorage).getItem(key); }
+    catch { return temporary.get(key) || null; }
+  },
+  setItem(key,value) {
+    try { (remembered ? localStorage : sessionStorage).setItem(key,value); }
+    catch { temporary.set(key,value); }
+  },
+  removeItem(key) {
+    temporary.delete(key);
+    try { (remembered ? localStorage : sessionStorage).removeItem(key); } catch {}
+  }
+};
+const sb = window.prxClient = configured ? supabase.createClient(CFG.url, CFG.anonKey, {
+  auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:authStorage}
+}) : null;
 
 // Formulario de contacto → tabla solicitudes
 $('fContacto').onsubmit = async e => {
@@ -81,6 +102,13 @@ $('lCancel').onclick = () => $('login').classList.remove('on');
 $('fLogin').onsubmit = async e => {
   e.preventDefault();
   if (!sb) { $('lErr').textContent = 'El acceso aún no está configurado.'; $('lErr').hidden = false; return; }
+  remembered = $('keepLogin').checked;
+  try {
+    localStorage.setItem('prx-remember', remembered ? 'yes' : 'no');
+    if (remembered) sessionStorage.removeItem('prx-tab');
+    else sessionStorage.setItem('prx-tab','1');
+  } catch {}
+  $('lErr').classList.remove('sent');
   $('lBtn').disabled = true;
   $('lErr').hidden = true;
   let response;
@@ -100,19 +128,46 @@ $('fLogin').onsubmit = async e => {
 };
 $('lForgot').onclick = async () => {
   const email = $('lEmail').value.trim();
-  if (!email) { $('lErr').textContent = 'Escribe tu email y vuelve a pulsar.'; $('lErr').hidden = false; return; }
-  if (sb) await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
-  $('lErr').textContent = 'Si el email está dado de alta, te llegará un enlace para cambiar la contraseña.'; $('lErr').hidden = false;
+  $('lErr').classList.remove('sent');
+  if (!email || !$('lEmail').checkValidity()) { $('lErr').textContent = 'Escribe tu email y vuelve a pulsar.'; $('lErr').hidden = false; return; }
+  $('lForgot').disabled = true;
+  try {
+    const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo:location.origin+'/'});
+    if (error) throw error;
+    $('lErr').textContent = 'Si existe una cuenta con ese correo, recibirás un enlace. Revisa también la carpeta de spam.';
+    $('lErr').classList.add('sent');
+  } catch {
+    $('lErr').textContent = 'No se pudo enviar el enlace. Espera un minuto y vuelve a intentarlo.';
+  } finally { $('lForgot').disabled=false; $('lErr').hidden=false; }
+};
+document.addEventListener('click',e=>{
+  if(e.target.id!=='changePassword' || !me) return;
+  $('npErr').hidden=true;
+  $('newpass').classList.add('on');
+  $('npPass').focus();
+});
+$('npCancel').onclick = async () => {
+  $('fNewPass').reset();
+  $('newpass').classList.remove('on');
+  if (authFlow==='recovery'||authFlow==='invite') {
+    authFlow=null;
+    await sb.auth.signOut({scope:'local'});
+  }
 };
 $('fNewPass').onsubmit = async e => {
   e.preventDefault();
   if ($('npPass').value !== $('npPass2').value) { $('npErr').textContent = 'Las contraseñas no coinciden.'; $('npErr').hidden = false; return; }
-  const { error } = await sb.auth.updateUser({ password: $('npPass').value });
+  const { data: updated, error } = await sb.auth.updateUser({ password: $('npPass').value });
   $('npPass').value = $('npPass2').value = '';
   if (error) { $('npErr').textContent = 'No se ha podido guardar: ' + error.message; $('npErr').hidden = false; return; }
-  $('newpass').classList.remove('on'); history.replaceState(null, '', location.pathname); toast('Contraseña guardada'); showPriv();
+  authFlow=null;
+  $('newpass').classList.remove('on');
+  history.replaceState(null, '', location.pathname);
+  toast('Contraseña guardada');
+  if (!me) await entrar(updated.user,true);
+  else if (!$('privado').classList.contains('on')) await showPriv();
 };
-$('logout').onclick = $('logout2').onclick = async () => { await sb.auth.signOut(); };
+$('logout').onclick = $('logout2').onclick = async () => { const {error}=await sb.auth.signOut({scope:'local'}); if(error) toast('No se pudo cerrar la sesión. Inténtalo de nuevo.'); };
 $('lToReg').onclick = () => { $('login').classList.remove('on'); $('registro').classList.add('on'); $('rErr').hidden = true; $('rNombre').focus(); };
 $('rCancel').onclick = () => $('registro').classList.remove('on');
 $('fReg').onsubmit = async e => {
@@ -131,9 +186,9 @@ $('fReg').onsubmit = async e => {
 
 if (sb) {
   sb.auth.onAuthStateChange((ev, session) => {
-    if (ev === 'PASSWORD_RECOVERY') { $('newpass').classList.add('on'); return; }
+    if (ev === 'PASSWORD_RECOVERY') { authFlow='recovery'; $('newpass').classList.add('on'); return; }
     if (session?.user && (!me || me.id !== session.user.id)) setTimeout(() => entrar(session.user), 0);
-    if (!session) salir();
+    if (!session && (ev === 'SIGNED_OUT' || ev === 'INITIAL_SESSION')) salir();
   });
 }
 
@@ -168,6 +223,7 @@ function salir() {
   profileUser = profileTask = null;
   document.dispatchEvent(new CustomEvent('prx-profile', {detail:false}));
   if (location.hash === '#panel') history.replaceState(null,'',location.pathname + location.search);
+  $('fLogin').reset(); $('keepLogin').checked=remembered;
   me = null; jobs = []; $('privado').classList.remove('on'); $('publico').style.display = ''; $('navLogin').textContent = 'Miembros';
 }
 async function showPriv() {

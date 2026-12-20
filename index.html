@@ -175,11 +175,13 @@ footer{padding:24px 0;color:var(--grey);font-size:13px;border-top:1px solid var(
 <div id="login" class="modal" role="dialog" aria-modal="true" aria-labelledby="lgT">
   <form id="fLogin">
     <h2 id="lgT">Área de miembros</h2>
-    <input id="lEmail" type="email" placeholder="Email" autocomplete="username" required>
-    <input id="lPass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
-    <p id="lErr" class="err" hidden></p>
+    <input name="email" aria-label="Correo electrónico" id="lEmail" type="email" placeholder="Email" autocomplete="username" required>
+    <input name="password" aria-label="Contraseña" id="lPass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <div class="remember"><label><input id="keepLogin" type="checkbox"> Mantener sesión iniciada</label>
+    <small>Desmárcalo en equipos compartidos. La sesión durará solo en esta pestaña.</small></div>
+    <p id="lErr" role="status" class="err" hidden></p>
     <div style="display:flex;gap:8px"><button class="btn" id="lBtn">Entrar</button><button type="button" class="btn ghost" id="lCancel">Cancelar</button></div>
-    <button type="button" class="linkbtn" id="lForgot">He olvidado mi contraseña</button>
+    <button type="button" class="linkbtn" id="lForgot">Enviar enlace para recuperar la contraseña</button>
     <button type="button" class="linkbtn" id="lToReg" style="color:var(--fl)">¿No tienes cuenta? Regístrate</button>
   </form>
 </div>
@@ -202,6 +204,7 @@ footer{padding:24px 0;color:var(--grey);font-size:13px;border-top:1px solid var(
     <input id="npPass2" type="password" placeholder="Repite la contraseña" autocomplete="new-password" minlength="8" required>
     <p id="npErr" class="err" hidden></p>
     <button class="btn">Guardar contraseña</button>
+    <button class="linkbtn" type="button" id="npCancel">Cancelar</button>
   </form>
 </div>
 
@@ -334,6 +337,8 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 <script src="astra.js"></script>
 <script src="app.js"></script>
 <script src="extra.js"></script>
+<script src="provinces.js"></script>
+<script src="map.js"></script>
 <script src="extra2.js"></script>
 <script src="extra3.js"></script>
 <script src="extra4.js"></script>

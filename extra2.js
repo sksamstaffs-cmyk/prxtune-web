@@ -73,13 +73,23 @@ if (contacto) contacto.insertAdjacentHTML('beforebegin', `
     <div><label for="dSearch" class="note">Taller o localidad</label><input id="dSearch" type="search" placeholder="Busca por nombre o ciudad"></div>
     <div><label for="dProv" class="note">Provincia o zona</label><select id="dProv"><option value="">Todas</option></select></div>
   </div>
-  <div class="dgrid" id="dGrid"><p class="note">Cargando distribuidores…</p></div>
+  <div class="network">
+    <div class="atlas"><div class="mapbar"><strong id="mapHint">Selecciona una provincia</strong><span>Con distribuidores</span></div>
+      <div id="spainMap"></div>
+      <small>Cartografía adaptada de <a href="https://github.com/codeforamerica/click_that_hood/blob/master/public/data/spain-provinces.geojson" target="_blank" rel="noopener">CartoDB · Click That Hood</a></small>
+    </div>
+    <div id="zoneResults"><div class="mapbar"><h3 id="zoneTitle" aria-live="polite">Distribuidores</h3><button class="dl" id="allZones">Ver todos</button></div>
+      <div class="dgrid" id="dGrid"><p class="note">Cargando distribuidores…</p></div>
+    </div>
+  </div>
 </div></section>`);
 const nav = document.querySelector('header nav');
 if (nav && !nav.querySelector('a[href="#distribuidores"]')) {
   const a = document.createElement('a'); a.href = '#distribuidores'; a.className = 'hide'; a.textContent = 'Dónde estamos';
   nav.insertBefore(a, nav.querySelector('a[href="#contacto"]'));
 }
+const area = window.prxMap;
+area.mount();
 let DIST = [], locales = [];
 const telHref = t => 'tel:' + String(t).replace(/[^\d+]/g, '');
 const webHref = w => /^https?:\/\//i.test(w) ? w : 'https://' + w;
@@ -118,7 +128,8 @@ function pintaPublico() {
   const p = $('dProv').value;
   const clean = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
   const search = clean($('dSearch').value);
-  const L = [...locales,...DIST].filter(d => d.activo && (!p || (d.provincia || d.ciudad) === p) && clean([d.nombre,d.ciudad,d.provincia].join(' ')).includes(search));
+  const L = [...locales,...DIST].filter(d => d.activo && (!p || area.province(d) === p) && clean([d.nombre,d.ciudad,d.provincia].join(' ')).includes(search));
+  area.update([...locales,...DIST],p,L.length);
   g.innerHTML = L.length ? L.map(d => `<div class="dcard"><h3>${esc(d.nombre)}</h3>
     <div class="loc">${!d.direccion && !googleMap(d.mapa) && zone(d) ? 'Zona de servicio · ' : ''}${esc(zone(d))}</div>
     ${d.direccion ? `<p>${esc(d.direccion)}</p>` : ''}
@@ -135,7 +146,7 @@ async function cargaDist() {
   locales = (publicRows.data || []).map(d=>({...d,activo:true}));
   if (error && publicRows.error) { $('dGrid').innerHTML = '<p class="note">No se han podido cargar los distribuidores.</p>'; return; }
   DIST = data || [];
-  const provs = [...new Set([...locales,...DIST].filter(d => d.activo && (d.provincia || d.ciudad)).map(d => d.provincia || d.ciudad))].sort((a, b) => a.localeCompare(b, 'es'));
+  const provs = [...new Set([...area.all,...[...locales,...DIST].filter(d=>d.activo).map(area.province).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'es'));
   const sel = $('dProv'), cur = sel.value;
   sel.innerHTML = '<option value="">Todas</option>' + provs.map(p => `<option>${esc(p)}</option>`).join('');
   if (provs.includes(cur)) sel.value = cur;
@@ -143,7 +154,7 @@ async function cargaDist() {
 }
 document.addEventListener('prx-directory', cargaDist);
 $('dSearch')?.addEventListener('input',pintaPublico);
-$('dProv')?.addEventListener('change', pintaPublico);
+$('dProv')?.addEventListener('change', () => { $('dSearch').value=''; pintaPublico(); });
 
 /* ---------- Distribuidores (admin) ---------- */
 const panel = $('panelOk');
