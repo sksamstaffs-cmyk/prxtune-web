@@ -24,6 +24,7 @@ select,input{background:var(--p2);color:var(--ink);border:1px solid var(--line);
 pre,.scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="performance.css">
 </head>
 <body>
 <div id="cfgWarn">Falta configurar la conexión con Supabase (config.js).</div>
@@ -39,11 +40,12 @@ nav a:hover{color:var(--fl)}
 </style>
 <header><div class="wrap">
   <a href="#inicio" aria-label="Inicio"><img src="logo.png" alt="PRX Tune"></a>
-  <nav>
+  <button id="menuToggle" aria-expanded="false" aria-controls="mainNav">☰ Menú</button>
+  <nav id="mainNav">
     <a href="#proyectos">Proyectos</a>
     <a href="#servicios" class="hide">Servicios</a>
     <a href="#contacto" class="hide">Contacto</a>
-    <button class="btn" id="navLogin">Área miembros</button>
+    <button class="btn" id="navLogin">Área de miembros</button>
   </nav>
 </div></header>
 
@@ -63,10 +65,10 @@ nav a:hover{color:var(--fl)}
 </style>
 <section id="inicio"><div class="wrap grid">
   <div>
-    <h1>¡Más potencia!<br><span>¡Menos consumo!</span></h1>
-    <p class="lema">Ponemos la potencia en tu mano para que tú elijas cómo entregarla.</p>
-    <p>Reprogramación de centralitas diésel y gasolina: Stage 1, 1+, 2 y 3, multimapa y launch control. Elige tu coche y mira lo que podemos sacarle.</p>
-    <a class="btn" href="#proyectos" style="display:inline-block;text-decoration:none;line-height:22px">Buscar mi coche</a>
+    <div class="eyebrow">Reprogramación de centralitas</div>
+    <h1>Tu motor.<br><span>Tu potencia.</span></h1>
+    <p>Compara la potencia y el par de serie con las estimaciones de cada Stage para tu motor.</p>
+    <div class="heroLinks"><a class="btn" href="#proyectos">Buscar mi coche <span aria-hidden="true">↓</span></a><a class="seePhotos" href="#fotos">Ver galería ↗</a></div>
   </div>
   <div class="finder" id="proyectos">
     <h2>Busca tu coche</h2>
@@ -77,7 +79,7 @@ nav a:hover{color:var(--fl)}
       <div><label for="sMotor">Motor</label><select id="sMotor" disabled></select></div>
     </div>
     <div id="result" style="margin-top:18px"></div>
-    <p class="note" style="margin:12px 0 0">Catálogo provisional: potencias de serie a revisar y ganancias estimadas. Se sustituirá por la base de datos definitiva.</p>
+    <p class="note" style="margin:12px 0 0">Catálogo provisional. Las cifras de serie están pendientes de revisión y las ganancias son orientativas.</p>
   </div>
 </div></section>
 
@@ -109,6 +111,16 @@ nav a:hover{color:var(--fl)}
 .svc h3{font-size:22px;color:var(--fl);margin-bottom:6px}
 .svc p{margin:0;color:#c8c8c8;font-size:15px}
 </style>
+<section id="fotos" class="wrap">
+  <div class="eyebrow">Galería PRX</div>
+  <h2>De la calle a la pista</h2>
+  <div class="shots">
+    <a href="salida.jpg"><img loading="lazy" src="salida.jpg" alt="Coche de drag con llantas flúor en la salida"></a>
+    <a href="paddock.jpg"><img loading="lazy" src="paddock.jpg" alt="Coche amarillo de PRX en el paddock"></a>
+    <a href="noche.jpg"><img loading="lazy" src="noche.jpg" alt="Detalle del vinilo PRX en un compacto rojo de noche"></a>
+    <a href="drag.jpg"><img loading="lazy" src="drag.jpg" alt="Vista trasera de un SEAT en la pista de aceleración"></a>
+  </div>
+</section>
 <section id="servicios"><div class="wrap">
   <h2>Qué hacemos</h2>
   <div class="svc">
@@ -248,15 +260,16 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
     <button class="btn ghost" id="logout2">Salir</button>
   </div>
   <div id="panelOk">
-  <div class="ptop">
+  <div class="eyebrow">Área de miembros</div><div class="ptop">
     <h1>Panel de trabajos</h1>
     <span class="who" id="who"></span>
     <button class="btn ghost" id="logout">Salir</button>
   </div>
   <div class="stats" id="stats"></div>
-  <div class="cols">
+  <div class="shortcuts"><a href="#agenda">Agenda</a><a href="#fJob">+ Agendar</a><a href="#archivo">Archivo</a><a href="#miembrosBox" id="teamLink" hidden>Miembros</a></div>
+  <div class="cols" id="agenda">
     <div class="panel">
-      <div class="calh"><button id="prev" aria-label="Mes anterior">‹</button><b id="mes"></b><button id="next" aria-label="Mes siguiente">›</button></div>
+      <div class="calh"><button id="todayBtn">Hoy</button><button id="prev" aria-label="Mes anterior">‹</button><b id="mes"></b><button id="next" aria-label="Mes siguiente">›</button></div>
       <div class="cal" id="cal"></div>
       <div class="slots" id="slots"></div>
     </div>
@@ -264,7 +277,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
       <h2>Agendar trabajo</h2>
       <form id="fJob" class="jform">
         <div><label for="jFecha">Fecha</label><input id="jFecha" type="date" required></div>
-        <div><label for="jHora">Hora</label><select id="jHora"></select></div>
+        <div><label for="jHora">Hora</label><select id="jHora" required></select></div>
         <div><label for="jMat">Matrícula</label><input id="jMat" placeholder="1234 ABC" required></div>
         <div><label for="jMarca">Marca y modelo</label><input id="jMarca" placeholder="Seat León 1P" required></div>
         <div><label for="jMotor">Motor</label><input id="jMotor" placeholder="2.0 TDI 170 BMN"></div>
@@ -288,8 +301,9 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
     <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Ver DTC que tiene el archivo</summary><div id="dList" class="opts"></div></details>
     <p class="note">Se quita en los 3 codings (cuenta de defecto 65535, curación 0) y el checksum se corrige solo. El archivo se procesa en tu navegador.</p>
   </div></div>
-  <div class="arch"><div class="panel">
-    <div class="bar2"><h2>Archivo de trabajos</h2><input id="q" placeholder="Buscar matrícula, modelo, ECU…"></div>
+  <div class="arch" id="archivo"><div class="panel">
+    <div class="bar2"><h2>Archivo de trabajos</h2><input type="search" aria-label="Buscar trabajos" id="q" placeholder="Buscar matrícula, modelo, ECU…"></div>
+    <div class="filters"><select id="workFilter" aria-label="Filtrar trabajos"><option>Todos los trabajos</option><option>Pendientes</option><option>Este mes</option><option>Con archivo modificado</option><option>Terminados</option><option>Sin original</option></select><button class="dl" id="clearWork">Limpiar filtros</button><span class="note" role="status" id="workCount"></span></div>
     <div class="scroll"><table class="stack"><thead><tr><th>Fecha y hora</th><th>Matrícula</th><th>Vehículo</th><th>ECU</th><th>Trabajo</th><th>Miembro</th><th>Estado</th><th>Archivos</th></tr></thead><tbody id="rows"></tbody></table></div>
   </div></div>
   <div class="arch" id="miembrosBox" hidden><div class="panel">
@@ -316,5 +330,54 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 <script src="extra3.js"></script>
 <script src="extra4.js"></script>
 <script src="extra5.js"></script>
+<script>
+(() => {
+  const menu = document.getElementById('menuToggle');
+  const opened = () => menu.getAttribute('aria-expanded') === 'true';
+  document.addEventListener('click', event => {
+    menu.setAttribute('aria-expanded', String(menu.contains(event.target) && !opened()));
+  });
+  document.addEventListener('keydown', event => {
+    if (opened() && event.key === 'Escape') {
+      menu.setAttribute('aria-expanded', 'false');
+      menu.focus();
+    }
+  });
+})();
+</script>
+<dialog id="photoViewer" aria-label="Galería PRX">
+  <img alt="">
+  <div><button aria-label="Foto anterior">←</button><span aria-live="polite"></span><button aria-label="Foto siguiente">→</button><button autofocus>Cerrar</button></div>
+</dialog>
+<script>
+(() => {
+  const viewer = document.getElementById('photoViewer');
+  if (!viewer.showModal) return;
+  const photos = Array.from(document.querySelectorAll('.shots a'));
+  const [prevPhoto,nextPhoto,closePhoto] = viewer.querySelectorAll('button');
+  let current = 0;
+  function showPhoto(index) {
+    current = (index + photos.length) % photos.length;
+    const image = viewer.querySelector('img');
+    image.src = photos[current].href;
+    image.alt = photos[current].querySelector('img').alt;
+    viewer.querySelector('span').textContent = (current + 1) + ' / ' + photos.length;
+  }
+  photos.forEach((link,index) => link.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    showPhoto(index);
+    viewer.showModal();
+  });
+  prevPhoto.onclick = () => showPhoto(current - 1);
+  nextPhoto.onclick = () => showPhoto(current + 1);
+  closePhoto.onclick = () => viewer.close();
+  viewer.onkeydown = event => {
+    if (event.key === 'ArrowLeft') prevPhoto.click();
+    if (event.key === 'ArrowRight') nextPhoto.click();
+  };
+  viewer.onclick = event => { if (event.target === viewer) viewer.close(); };
+})();
+</script>
 </body>
 </html>

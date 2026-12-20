@@ -133,6 +133,7 @@ async function showPriv() {
   scrollTo(0, 0);
   if (!me.ok) return;
   $('who').textContent = (me.admin ? 'Admin · ' : '') + me.nombre;
+  $('teamLink').hidden = !me.admin;
   $('miembrosBox').hidden = !me.admin;
   $('jClienteBox').style.display = me.admin ? '' : 'none';
   $('adminBox').hidden = !me.admin;
@@ -155,9 +156,14 @@ async function cargar() {
   drawAll();
   if (me.admin) cargarSolicitudes();
 }
+let calendarRequest = 0, availabilityReady = false;
 async function cargarOcupados() {
   const a = new Date(view); a.setDate(a.getDate() - 7); const b = new Date(view.getFullYear(), view.getMonth() + 1, 7);
-  const { data } = await sb.rpc('ocupados', { desde: ymd(a), hasta: ymd(b) });
+  availabilityReady = false;
+  const request = ++calendarRequest;
+  const { data, error } = await sb.rpc('ocupados', { desde: ymd(a), hasta: ymd(b) });
+  if (request !== calendarRequest) return;
+  availabilityReady = !error;
   ocupados = (data || []).map(o => o.fecha + ' ' + hhmm(o.hora));
 }
 const mio = (f, h) => jobs.find(j => j.fecha === f && hhmm(j.hora) === h);
@@ -167,7 +173,7 @@ function drawAll() { drawStats(); drawCal(); drawSlots(); drawRows(); }
 function drawStats() {
   const mes = ymd(now).slice(0, 7);
   const s = [[jobs.length, 'Trabajos en archivo'], [jobs.filter(j => j.estado === 'pendiente').length, 'Pendientes'], [jobs.filter(j => j.fecha.startsWith(mes)).length, 'Este mes'], [jobs.filter(j => j.archivo_mod).length, 'Archivos listos']];
-  $('stats').innerHTML = s.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('');
+  $('stats').innerHTML = s.map(([n, t],i) => `<button data-filter="${i}"><b>${n}</b><span>${t}</span></button>`).join('');
 }
 function drawCal() {
   $('mes').textContent = view.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
@@ -180,12 +186,41 @@ function drawCal() {
     h += `<button data-d="${k}" class="${d.getMonth() !== view.getMonth() ? 'out ' : ''}${k === ymd(now) ? 'today ' : ''}${k === selDay ? 'sel' : ''}"><span>${d.getDate()}</span>${js.slice(0, 2).map(j => `<i>${esc(j.matricula)}</i>`).join('')}${js.length > 2 ? `<i>+${js.length - 2}</i>` : ''}${otros ? `<i class="otro">${otros} ocup.</i>` : ''}</button>`;
   }
   $('cal').innerHTML = h;
-  $('cal').querySelectorAll('button').forEach(b => b.onclick = () => { selDay = b.dataset.d; $('jFecha').value = selDay; drawCal(); drawSlots(); drawRows(); });
+  $('cal').querySelectorAll('button').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.d === selDay);
+    b.onclick = () => selectDay(b.dataset.d);
+  });
 }
-$('prev').onclick = async () => { view.setMonth(view.getMonth() - 1); await cargarOcupados(); drawCal(); };
-$('next').onclick = async () => { view.setMonth(view.getMonth() + 1); await cargarOcupados(); drawCal(); };
+async function selectDay(day) {
+  if (!day) return;
+  selDay = day;
+  $('jFecha').value = day;
+  view = new Date(day.slice(0,7) + '-01T00:00');
+  $('jHora').disabled = true;
+  $('slots').textContent = 'Consultando horarios…';
+  drawCal();
+  await cargarOcupados();
+  if (day !== selDay) return;
+  $('jHora').disabled = false;
+  drawAll();
+}
+$('todayBtn').onclick = () => selectDay(ymd(new Date()));
+$('jFecha').onchange = e => selectDay(e.target.value);
+$('prev').onclick = () => selectDay(ymd(new Date(view.getFullYear(),view.getMonth()-1,1)));
+$('next').onclick = () => selectDay(ymd(new Date(view.getFullYear(),view.getMonth()+1,1)));
 function drawSlots() {
   const el = $('slots'); if (!selDay) { el.innerHTML = ''; return; }
+  const hours = $('jHora');
+  hours.disabled = !availabilityReady;
+  if (!availabilityReady) {
+    el.innerHTML = '<p>Horario sin confirmar. <button class="dl">Reintentar</button></p>';
+    el.querySelector('button').onclick = () => selectDay(selDay);
+    return;
+  }
+  hours.querySelector('option[value=""]')?.remove();
+  for (const option of hours.options) option.disabled = ocupada(selDay, option.value);
+  if (!hours.value || ocupada(selDay, hours.value)) hours.value = HORAS.find(h => !ocupada(selDay,h)) || '';
+  if (!hours.value) hours.add(new Option('Sin huecos', '', true, true));
   const d = new Date(selDay + 'T12:00');
   el.innerHTML = `<h3>${esc(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }))}</h3>` + TURNOS.map(([t, hs]) => `<div class="turno">${t}</div>` + hs.map(h => {
     const j = mio(selDay, h);
@@ -214,8 +249,14 @@ async function bajar(path) {
 }
 
 function drawRows() {
-  const q = $('q').value.toLowerCase().replace(/\s/g, '');
-  const r = jobs.filter(j => !q || [j.matricula, j.coche, j.motor, j.ecu, j.tipo, perfiles[j.user_id]?.nombre].join('').toLowerCase().replace(/\s/g, '').includes(q));
+  const clean = text => text.normalize('NFD').replace(/[\u0300-\u036f\s-]/g,'').toLowerCase();
+  const q = clean($('q').value);
+  const filter = $('workFilter').selectedIndex;
+  const r = jobs.filter(j => {
+    if (![true,j.estado === 'pendiente',j.fecha.startsWith(ymd(now).slice(0,7)),j.archivo_mod,j.estado === 'hecho',!j.archivo_ori][filter]) return false;
+    return !q || clean([j.matricula,j.coche,j.motor,j.ecu,j.tipo,j.notas,perfiles[j.user_id]?.nombre].join(' ')).includes(q);
+  });
+  $('workCount').textContent = r.length + ' de ' + jobs.length + ' trabajos';
   $('rows').innerHTML = r.length ? r.map(j => `<tr>
    <td>${esc(j.fecha.split('-').reverse().join('/'))}<br><span class="note">${esc(hhmm(j.hora))}</span></td>
    <td><span class="mat">${esc(j.matricula)}</span></td>
@@ -227,6 +268,10 @@ function drawRows() {
        ${j.archivo_mod ? `<button class="dl" data-f="${esc(j.archivo_mod)}">Modificado</button>` : ''}
        ${me.admin ? `<label class="dl">${j.archivo_mod ? 'Cambiar mod' : 'Subir mod'}<input type="file" data-u="${j.id}" data-k="mod" hidden></label><button class="dl warn" data-del="${j.id}">Borrar</button>` : ''}</td></tr>`).join('')
    : `<tr><td colspan="8" class="note">${jobs.length ? 'Sin resultados.' : 'Todavía no hay trabajos.'}</td></tr>`;
+  const headings = $('rows').closest('table').querySelectorAll('th');
+  for (const row of $('rows').rows) {
+    if (row.cells.length > 1) Array.from(row.cells).forEach((cell,i) => cell.dataset.l = headings[i].textContent);
+  }
   $('rows').querySelectorAll('[data-f]').forEach(b => b.onclick = () => bajar(b.dataset.f));
   $('rows').querySelectorAll('[data-t]').forEach(b => b.onclick = async () => {
     const j = jobs.find(x => x.id == b.dataset.t);
@@ -248,10 +293,24 @@ function drawRows() {
   });
 }
 $('q').oninput = drawRows;
+$('workFilter').onchange = drawRows;
+function filterJobs(index) {
+  $('q').value = '';
+  $('workFilter').selectedIndex = index;
+  drawRows();
+}
+$('clearWork').onclick = () => filterJobs(0);
+$('stats').onclick = e => {
+  const button = e.target.closest('[data-filter]');
+  if (!button) return;
+  filterJobs(+button.dataset.filter);
+  $('archivo').scrollIntoView();
+};
 
 $('fJob').onsubmit = async e => {
   e.preventDefault();
   const fecha = $('jFecha').value, hora = $('jHora').value;
+  if (!availabilityReady || $('jHora').disabled || !hora) return toast('Comprueba la disponibilidad');
   if (ocupada(fecha, hora)) { toast('Esa hora ya está ocupada, elige otra'); return; }
   $('jBtn').disabled = true;
   const row = { fecha, hora, matricula: $('jMat').value.trim().toUpperCase(), coche: $('jMarca').value.trim(), motor: $('jMotor').value.trim() || null, ecu: $('jEcu').value.trim() || null, tipo: $('jTipo').value, notas: $('jNotas').value.trim() || null };
@@ -259,11 +318,11 @@ $('fJob').onsubmit = async e => {
   const { data, error } = await sb.from('trabajos').insert(row).select().single();
   if (error) { $('jBtn').disabled = false; toast(error.code === '23505' ? 'Esa hora ya está ocupada, elige otra' : 'Error: ' + error.message); return; }
   const f = $('jFile').files[0];
-  if (f) await subir(data, f, 'ori');
+  const uploaded = !f || await subir(data, f, 'ori');
   $('jBtn').disabled = false;
   ['jMat','jMarca','jMotor','jEcu','jNotas','jFile'].forEach(i => $(i).value = '');
   selDay = fecha; const d = new Date(fecha + 'T12:00'); view = new Date(d.getFullYear(), d.getMonth(), 1);
-  toast('Trabajo agendado'); cargar();
+  toast(uploaded ? 'Trabajo agendado' : 'Cita guardada sin archivo. Sube el original desde el archivo de trabajos.'); cargar();
 };
 
 function drawMiembros(pf) {
