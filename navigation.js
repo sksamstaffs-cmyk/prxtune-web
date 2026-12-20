@@ -23,35 +23,55 @@
   const total = document.createElement('span');
   total.className='catalogTotal';
   input.parentElement.before(total);
-  function showTotal() {
-    total.textContent = window.prxSearchCars.length.toLocaleString('es-ES') + ' fichas · ' + new Set(window.prxSearchCars.map(r=>r[0])).size + ' marcas';
-  }
-  showTotal();
-  document.addEventListener('prx-catalog',showTotal);
+  const fuels={G:'Gasolina',B:'Gasolina',N:'Gasolina',D:'Diésel',C:'Híbrido gasolina',F:'Híbrido diésel',GyE:'Híbrido gasolina',DyE:'Híbrido diésel',Elc:'Eléctrico',PHEV:'Híbrido enchufable',S:'Gasolina GLP',M:'Bioetanol',H:'Hidrógeno',SyE:'Híbrido GLP'};
+  window.prxFuel=code=>fuels[code]||code;
   const norm = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
-  const type = byId('quickType');
-  let index;
-  document.addEventListener('prx-catalog', () => {index=null;});
-  type.onchange = () => {
-    input.placeholder = type.value==='van' ? 'Ej. Transit, Sprinter, Daily' : 'Ej. Golf 150, Ibiza TDI, BMW 320d';
-    input.focus();
-    input.oninput();
-  };
-  const selects = ['sMarca','sModelo','sGen','sMotor'].map(byId);
+  let index=[];
+  function label(r){
+    if(r.length===7) return r[0]+' '+r[1]+' · '+r[4]+' CV · '+window.prxFuel(r[6])+' · '+r[2]+(r[3]?'–'+r[3]:' en adelante');
+    return r.slice(0,4).join(' · ');
+  }
+  function refresh(){
+    const seen=new Set(), brands=new Set();
+    const rows=[...window.PRX_CARS,...(window.prxSpain||[]),...(window.PRX_REFERENCES||[])];
+    index=[];
+    for(const row of rows){
+      const key=norm(label(row));
+      if(seen.has(key))continue;
+      seen.add(key);
+      brands.add(row[0]);
+      index.push({row,key:key+norm(window.prxFuel(row[6]))+(row[0]==='Volkswagen'?'vw':'')});
+    }
+    total.textContent=index.length.toLocaleString('es-ES')+' fichas · '+brands.size+' marcas';
+    if (!matches.hidden) input.oninput();
+  }
+  document.addEventListener('prx-catalog',refresh);
+
   input.oninput = () => {
-    const words = input.value.split(/\s+/).map(norm).filter(Boolean);
+    window.prxChoose(null);
+    const words=input.value.split(/\s+/).map(norm).filter(Boolean);
+    const year=words.find((w,i)=>/^(19[7-9]\d|20[012]\d)$/.test(w) &&
+      !(w==='2008' && (i===0 || words[i-1]==='peugeot')));
+    const terms=words.filter(w=>w!==year);
+    const peugeotModel=terms.find(w=>['2008','208','308','3008','5008'].includes(w) && (terms[0]==='peugeot'||terms[0]===w));
     matches.replaceChildren();
-    matches.hidden = !words.length && !type.value;
-    if (matches.hidden) return;
-    if (!index) index = window.prxSearchCars.map(row => {
-      const van = row[2].startsWith('N1 · ');
-      const fuel = row[6] === 'D' ? ' diesel' : ' gasolina';
-      const text = row.slice(0,4).join(' ').replace(/· [0-9]+ Nm/,'') + fuel;
-      return {row, key:norm(text), group:van ? 'van' : row.length===11 ? 'reference' : 'prx'};
-    });
-    const found = index.filter(entry =>
-      (!type.value || type.value === entry.group) && words.every(w => entry.key.includes(w))
-    ).map(entry => entry.row);
+    matches.hidden=!words.length;
+    if(matches.hidden)return;
+    const found=index.filter(({row,key})=>{
+      if(peugeotModel && (row[0]!=='Peugeot' || !norm(row[1]).replace(/^e/,'').startsWith(peugeotModel))) return false;
+      if(year){
+        if(row.length===11)return false;
+        const dates=row.length===7?[row[2],row[3]]:row[2].match(/(?:19|20)\d{2}/g);
+        if(!dates || +year<+dates[0] || +year>+(dates[1]||2025))return false;
+      }
+      return terms.every(w=>key.includes(w));
+    }).map(entry=>entry.row);
+    if(found.length) {
+      const summary=document.createElement('div');
+      summary.className='matchCount';
+      summary.textContent=found.length.toLocaleString('es-ES')+(found.length===1?' coincidencia':' coincidencias');
+      matches.append(summary);
+    }
     if (!found.length) matches.textContent = 'Sin coincidencias. Prueba solo con la marca y el modelo.';
     let limit = 0;
     function nextPage() {
@@ -59,14 +79,11 @@
       limit += 20;
       for (const row of found.slice(start,limit)) {
       const button = document.createElement('button');
-      button.textContent = row.slice(0,4).join(' · ');
+      button.textContent = label(row);
       button.onclick = () => {
         matches.hidden = true;
-        input.value = '';
-        selects.forEach((select,i) => {
-          select.value = row[i];
-          select.dispatchEvent(new Event('change',{bubbles:true}));
-        });
+        input.value = label(row);
+        window.prxChoose(row);
         byId('result').scrollIntoView({block:'nearest'});
       };
       matches.append(button);
@@ -74,21 +91,23 @@
       if (found.length > limit) {
         const more = document.createElement('button');
         more.textContent = 'Ver más resultados (' + (found.length-limit) + ' restantes)';
-        more.onclick = () => { more.remove(); nextPage(); matches.children[limit-20]?.focus(); };
+        more.onclick = () => { more.remove(); nextPage(); matches.children[limit-19]?.focus(); };
         matches.append(more);
       }
     }
     nextPage();
   };
-  input.onfocus = input.oninput;
+  refresh();
+  window.addEventListener('prx-spain-ready',refresh);
+  input.onfocus = () => {if(window.prxChosen) input.select(); else input.oninput();};
   input.onkeydown = e => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); matches.firstElementChild?.focus(); }
-    if (e.key === 'Enter' && !matches.hidden) matches.firstElementChild?.click();
+    if (e.key === 'ArrowDown') { e.preventDefault(); matches.querySelector("button")?.focus(); }
+    if (e.key === 'Enter' && !matches.hidden) matches.querySelector("button")?.click();
   };
   matches.onkeydown = e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      (e.key === 'ArrowDown' ? e.target.nextElementSibling : e.target.previousElementSibling || input)?.focus();
+      (e.key === 'ArrowDown' ? e.target.nextElementSibling : e.target.previousElementSibling?.matches('button') ? e.target.previousElementSibling : input)?.focus();
     }
   };
   document.addEventListener('keydown',e => { if(e.key==='Escape') matches.hidden=true; });

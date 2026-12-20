@@ -108,7 +108,7 @@ pintaDisc();
 
 /* ---------- Buscador: % de mejora, pedir cita con el coche, "no encuentro mi coche" ---------- */
 const val = id => ($(id)?.value || '').trim();
-function cocheElegido() { return [val('sMarca'), val('sModelo'), val('sGen'), val('sMotor')].filter(Boolean).join(' '); }
+function cocheElegido() { return window.prxChosen || ''; }
 function irContacto(coche, msj) {
   if ($('cCoche') && coche) $('cCoche').value = coche;
   if ($('cMsj') && msj && !$('cMsj').value.trim()) $('cMsj').value = msj;

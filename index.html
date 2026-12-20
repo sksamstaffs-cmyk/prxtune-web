@@ -73,20 +73,12 @@ nav a:hover{color:var(--fl)}
   <div class="finder" id="proyectos">
     <h2>Busca tu coche</h2>
     <div class="quickSearch">
-      <div class="searchLine">
-      <select id="quickType" aria-label="Filtrar búsqueda rápida"><option value="">Todos los vehículos</option><option value="van">Comerciales N1</option><option value="prx">Catálogo PRX</option></select>
-      <input id="quick" type="search" aria-label="Buscar por modelo, motor o potencia" autocomplete="off" placeholder="Ej. Golf 150, Ibiza TDI, BMW 320d">
-      </div>
+      <label for="quick">Marca, modelo, año, potencia o código de motor</label>
+      <input id="quick" type="search" aria-controls="matches" autocomplete="off" placeholder="Ej. León 1.9 TDI 2007, Golf 150, BMW 320d">
       <div id="matches" hidden></div>
     </div>
-    <div class="steps">
-      <div><label for="sMarca">Marca</label><select id="sMarca"></select></div>
-      <div><label for="sModelo">Modelo</label><select id="sModelo" disabled></select></div>
-      <div><label for="sGen">Generación</label><select id="sGen" disabled></select></div>
-      <div><label for="sMotor">Motor</label><select id="sMotor" disabled></select></div>
-    </div>
     <div id="result" style="margin-top:18px"></div>
-    <p class="note" style="margin:12px 0 0">Catálogo PRX y referencias de <a href="https://opendata.astra.admin.ch/ivzod/4000-Typengenehmigungen_TAS/4300-Datensaetze/" target="_blank" rel="noopener">ASTRA Suiza</a>. Comprueba el código de motor. Las ganancias son orientativas.</p>
+    <p class="note" style="margin:12px 0 0">Datos de PRX, <a href="https://www.boe.es/buscar/doc.php?id=BOE-A-2025-26357" target="_blank" rel="noopener">BOE</a> y <a href="https://opendata.astra.admin.ch/ivzod/4000-Typengenehmigungen_TAS/4300-Datensaetze/" target="_blank" rel="noopener">ASTRA Suiza</a>. Comprueba el código de motor. Las ganancias son orientativas.</p>
   </div>
 </div></section>
 
@@ -394,5 +386,6 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 </script>
 <script src="directory.js"></script>
 <script src="navigation.js"></script>
+<script async src="espana.js"></script>
 </body>
 </html>

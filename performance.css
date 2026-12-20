@@ -148,9 +148,6 @@ header img{max-width:28vw;height:auto}
 #dGrid .dcard a:first-of-type{color:var(--fl)}
 @media(max-width:620px){#publicCard fieldset{grid-template-columns:1fr}#distribuidores .top>div{width:100%}#distribuidores select{max-width:none}}
 .catalogTotal{display:block;color:#ccc;margin:-5px 0 12px;font-size:14px}
-.searchLine{display:grid;grid-template-columns:215px 1fr;gap:10px}
-#quickType{background:#121313;border-color:#494949}
-@media(max-width:650px){.searchLine{grid-template-columns:1fr}}
 .network{display:grid;grid-template-columns:1.55fr 1fr;gap:22px;align-items:start}
 .atlas,#zoneResults{background:#121314;border:1px solid #303234;border-radius:12px;padding:18px}
 .mapbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
@@ -177,3 +174,5 @@ header img{max-width:28vw;height:auto}
 .modal{overflow-y:auto}
 #spainMap g:focus:not(:focus-visible){outline:none}
 #spainMap g:focus-visible{outline:none;stroke:white;stroke-width:2}
+.quickSearch label{display:block;color:#ccc;margin-bottom:7px;font-size:15px}
+.matchCount{padding:4px 10px 9px;color:var(--fl);font-size:14px}
