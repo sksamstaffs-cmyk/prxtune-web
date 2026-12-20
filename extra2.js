@@ -71,7 +71,7 @@ if (contacto) contacto.insertAdjacentHTML('beforebegin', `
 <section id="distribuidores"><div class="wrap">
   <div class="top"><div><div class="eyebrow">Red PRX Tune</div><h2>Dónde estamos</h2></div>
     <div><label for="dSearch" class="note">Taller o localidad</label><input id="dSearch" type="search" placeholder="Busca por nombre o ciudad"></div>
-    <div><label for="dProv" class="note">Provincia</label><select id="dProv"><option value="">Todas</option></select></div>
+    <div><label for="dProv" class="note">Provincia o zona</label><select id="dProv"><option value="">Todas</option></select></div>
   </div>
   <div class="dgrid" id="dGrid"><p class="note">Cargando distribuidores…</p></div>
 </div></section>`);
@@ -83,29 +83,59 @@ if (nav && !nav.querySelector('a[href="#distribuidores"]')) {
 let DIST = [], locales = [];
 const telHref = t => 'tel:' + String(t).replace(/[^\d+]/g, '');
 const webHref = w => /^https?:\/\//i.test(w) ? w : 'https://' + w;
+function instagram(value) {
+  const name = (value || '').trim().replace(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\//i,'').split(/[?#]/)[0].replace(/\/$/,'').replace(/^@/,'');
+  return /^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/i.test(name) && !name.includes('..') ? name : '';
+}
+function googleMap(value) {
+  if (!value) return '';
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+    const h=url.hostname, path=url.pathname;
+    if (h==='maps.app.goo.gl' && /^\/[a-z0-9_-]+\/?$/i.test(path)) return url.href;
+    if (h==='goo.gl' && path.startsWith('/maps/')) return url.href;
+    if (/^(www\.)?google\.(es|com|pt|fr|co\.uk)$/.test(h) && /^\/maps(\/|$)/.test(path)) return url.href;
+    if (/^maps\.google\.(es|com|pt|fr|co\.uk)$/.test(h) && /^\/(maps\/?)?$/.test(path)) return url.href;
+  } catch {}
+  return '';
+}
+window.prxContactCheck = row => {
+  if (row.instagram && !instagram(row.instagram)) return 'Escribe @usuario o el enlace a tu perfil de Instagram.';
+  if (row.mapa && !googleMap(row.mapa)) return 'En Google Maps, pulsa Compartir y pega el enlace de la ubicación.';
+  if (row.instagram) row.instagram=instagram(row.instagram);
+  return '';
+};
+const zone = d => [...new Set([d.ciudad,d.provincia].filter(Boolean))].join(' · ');
+function locationLinks(d) {
+  const name=instagram(d.instagram);
+  const url=googleMap(d.mapa) || (d.direccion ? 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([d.direccion,zone(d)].filter(Boolean).join(', ')) : '');
+  return (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Ver ubicación en Google Maps ↗</a>` : '') +
+    (name ? `<a href="https://www.instagram.com/${name}/" target="_blank" rel="noopener noreferrer">Instagram · @${name} ↗</a>` : '');
+}
 function pintaPublico() {
   const g = $('dGrid'); if (!g) return;
   const p = $('dProv').value;
   const clean = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
   const search = clean($('dSearch').value);
-  const L = [...locales,...DIST].filter(d => d.activo && (!p || d.provincia === p) && clean([d.nombre,d.ciudad,d.provincia].join(' ')).includes(search));
+  const L = [...locales,...DIST].filter(d => d.activo && (!p || (d.provincia || d.ciudad) === p) && clean([d.nombre,d.ciudad,d.provincia].join(' ')).includes(search));
   g.innerHTML = L.length ? L.map(d => `<div class="dcard"><h3>${esc(d.nombre)}</h3>
-    <div class="loc">${esc([d.ciudad, d.provincia].filter(Boolean).join(' · '))}</div>
+    <div class="loc">${!d.direccion && !googleMap(d.mapa) && zone(d) ? 'Zona de servicio · ' : ''}${esc(zone(d))}</div>
     ${d.direccion ? `<p>${esc(d.direccion)}</p>` : ''}
-    ${d.ciudad ? `<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([d.direccion,d.ciudad,d.provincia].filter(Boolean).join(', '))}">Ver ${d.direccion?'dirección':'localidad'} en Maps ↗</a>` : ''}
+    ${locationLinks(d)}
     ${d.telefono ? `<a href="${esc(telHref(d.telefono))}">📞 ${esc(d.telefono)}</a>` : ''}
-    ${d.email ? `<a href="mailto:${esc(d.email)}">✉ ${esc(d.email)}</a>` : ''}
+    ${d.email ? `<a href="mailto:${encodeURIComponent(d.email).replace(/%40/g,'@')}">✉ ${esc(d.email)}</a>` : ''}
     ${d.web ? `<a href="${esc(webHref(d.web))}" target="_blank" rel="noopener">↗ ${esc(d.web.replace(/^https?:\/\//, ''))}</a>` : ''}
     ${d.notas ? `<p>${esc(d.notas)}</p>` : ''}</div>`).join('')
     : '<p class="note">No hay fichas en esta zona. <a href="#contacto">Consulta tu ubicación con PRX</a>.</p>';
 }
 async function cargaDist() {
   if (!sb) { $('dGrid').innerHTML = ''; return; }
-  const [{ data, error }, publicRows] = await Promise.all([sb.from('distribuidores').select('*').order('orden').order('nombre'),sb.rpc('prx_directorio')]);
+  const [{ data, error }, publicRows] = await Promise.all([sb.from('distribuidores').select('*').order('orden').order('nombre'),sb.rpc('prx_directorio_v2')]);
   locales = (publicRows.data || []).map(d=>({...d,activo:true}));
   if (error && publicRows.error) { $('dGrid').innerHTML = '<p class="note">No se han podido cargar los distribuidores.</p>'; return; }
   DIST = data || [];
-  const provs = [...new Set([...locales,...DIST].filter(d => d.activo && d.provincia).map(d => d.provincia))].sort((a, b) => a.localeCompare(b, 'es'));
+  const provs = [...new Set([...locales,...DIST].filter(d => d.activo && (d.provincia || d.ciudad)).map(d => d.provincia || d.ciudad))].sort((a, b) => a.localeCompare(b, 'es'));
   const sel = $('dProv'), cur = sel.value;
   sel.innerHTML = '<option value="">Todas</option>' + provs.map(p => `<option>${esc(p)}</option>`).join('');
   if (provs.includes(cur)) sel.value = cur;
@@ -123,11 +153,15 @@ if (panel) panel.insertAdjacentHTML('beforeend', `
   <div class="bar2"><h2>Distribuidores</h2><span class="note">Solo tú los ves aquí; en la web pública salen los activos.</span></div>
   <form id="fDist" class="jform">
     <div><label for="diNombre">Nombre</label><input id="diNombre" required maxlength="120"></div>
-    <div><label for="diCiudad">Ciudad</label><input id="diCiudad" maxlength="80"></div>
-    <div><label for="diProv">Provincia</label><input id="diProv" maxlength="60" list="provList"></div>
+    <div><label for="diCiudad">Localidad (opcional)</label><input id="diCiudad" maxlength="80"></div>
+    <div><label for="diProv">Provincia o zona</label><input id="diProv" maxlength="60" list="provList"></div>
     <div><label for="diTel">Teléfono</label><input id="diTel" type="tel" maxlength="30"></div>
     <div><label for="diEmail">Email</label><input id="diEmail" type="email" maxlength="160"></div>
     <div><label for="diWeb">Web</label><input id="diWeb" maxlength="160" placeholder="www.ejemplo.com"></div>
+    <div><label for="diInstagram">Instagram</label><input id="diInstagram" placeholder="@usuario o enlace al perfil" maxlength="300"></div>
+    <div><label for="diDireccion">Dirección del taller</label><input id="diDireccion" maxlength="150" placeholder="Opcional"></div>
+    <div><label for="diMapa">Google Maps</label><input type="url" id="diMapa" maxlength="2048" placeholder="Enlace de Compartir"></div>
+    <p class="full note">Sin local físico, indica solo la zona (por ejemplo, Madrid) y deja la dirección y el mapa en blanco.</p>
     <div class="full"><label for="diNotas">Notas (se ven en la web)</label><input id="diNotas" maxlength="300" placeholder="Opcional: servicios, horario…"></div>
     <div><label for="diOrden">Orden</label><input id="diOrden" type="number" value="0"></div>
     <div><label for="diActivo">Visible en la web</label><select id="diActivo"><option value="1">Sí</option><option value="0">No</option></select></div>
@@ -136,11 +170,11 @@ if (panel) panel.insertAdjacentHTML('beforeend', `
   <datalist id="provList">${['A Coruña','Álava','Albacete','Alicante','Almería','Asturias','Ávila','Badajoz','Barcelona','Burgos','Cáceres','Cádiz','Cantabria','Castellón','Ceuta','Ciudad Real','Córdoba','Cuenca','Girona','Granada','Guadalajara','Gipuzkoa','Huelva','Huesca','Illes Balears','Jaén','La Rioja','Las Palmas','León','Lleida','Lugo','Madrid','Málaga','Melilla','Murcia','Navarra','Ourense','Palencia','Pontevedra','Salamanca','Santa Cruz de Tenerife','Segovia','Sevilla','Soria','Tarragona','Teruel','Toledo','Valencia','Valladolid','Bizkaia','Zamora','Zaragoza'].map(p => `<option value="${p}">`).join('')}</datalist>
   <div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th>Nombre</th><th>Zona</th><th>Contacto</th><th>Web</th><th>Visible</th><th></th></tr></thead><tbody id="diRows"></tbody></table></div>
 </div></div>`);
-const campos = { diNombre: 'nombre', diCiudad: 'ciudad', diProv: 'provincia', diTel: 'telefono', diEmail: 'email', diWeb: 'web', diNotas: 'notas' };
+const campos = { diNombre: 'nombre', diCiudad: 'ciudad', diProv: 'provincia', diTel: 'telefono', diEmail: 'email', diWeb: 'web', diNotas: 'notas', diInstagram:'instagram', diDireccion:'direccion', diMapa:'mapa' };
 function limpiaForm() { editId = null; $('fDist').reset(); $('diOrden').value = 0; $('diBtn').textContent = 'Añadir'; $('diCancel').hidden = true; }
 function pintaAdmin() {
   if (!esAdmin || !$('diRows')) return;
-  $('diRows').innerHTML = DIST.length ? DIST.map(d => `<tr><td><b>${esc(d.nombre)}</b></td><td>${esc([d.ciudad, d.provincia].filter(Boolean).join(' · '))}</td>
+  $('diRows').innerHTML = DIST.length ? DIST.map(d => `<tr><td><b>${esc(d.nombre)}</b></td><td>${esc(zone(d))}</td>
     <td>${esc(d.telefono || '')}${d.email ? '<br><span class="note">' + esc(d.email) + '</span>' : ''}</td><td>${esc(d.web || '')}</td>
     <td>${d.activo ? '<span class="st hecho">sí</span>' : '<span class="st pendiente">no</span>'}</td>
     <td><button class="dl" data-de="${d.id}">Editar</button><button class="dl warn" data-dd="${d.id}">Borrar</button></td></tr>`).join('')
@@ -163,6 +197,8 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const row = { orden: +$('diOrden').value || 0, activo: $('diActivo').value === '1' };
   for (const [id, k] of Object.entries(campos)) row[k] = $(id).value.trim() || null;
+  const invalid=window.prxContactCheck(row);
+  if(invalid) return alertaDist(invalid);
   $('diBtn').disabled = true;
   const q = editId ? sb.from('distribuidores').update(row).eq('id', editId) : sb.from('distribuidores').insert(row);
   const { error } = await q;
