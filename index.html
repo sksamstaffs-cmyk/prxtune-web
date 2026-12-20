@@ -73,7 +73,10 @@ nav a:hover{color:var(--fl)}
   <div class="finder" id="proyectos">
     <h2>Busca tu coche</h2>
     <div class="quickSearch">
+      <div class="searchLine">
+      <select id="quickType" aria-label="Filtrar búsqueda rápida"><option value="">Todos los vehículos</option><option value="van">Comerciales N1</option><option value="prx">Catálogo PRX</option></select>
       <input id="quick" type="search" aria-label="Buscar por modelo, motor o potencia" autocomplete="off" placeholder="Ej. Golf 150, Ibiza TDI, BMW 320d">
+      </div>
       <div id="matches" hidden></div>
     </div>
     <div class="steps">

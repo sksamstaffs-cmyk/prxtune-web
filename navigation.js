@@ -29,16 +29,29 @@
   showTotal();
   document.addEventListener('prx-catalog',showTotal);
   const norm = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+  const type = byId('quickType');
+  let index;
+  document.addEventListener('prx-catalog', () => {index=null;});
+  type.onchange = () => {
+    input.placeholder = type.value==='van' ? 'Ej. Transit, Sprinter, Daily' : 'Ej. Golf 150, Ibiza TDI, BMW 320d';
+    input.focus();
+    input.oninput();
+  };
   const selects = ['sMarca','sModelo','sGen','sMotor'].map(byId);
   input.oninput = () => {
     const words = input.value.split(/\s+/).map(norm).filter(Boolean);
     matches.replaceChildren();
-    matches.hidden = !words.length;
-    if (!words.length) return;
-    const found = window.prxSearchCars.filter(row => {
-      const key = norm(row.slice(0,4).join(' ').replace(/· [0-9]+ Nm/,'') + (row.length===11 ? (row[6]==='D'?' diesel':' gasolina') : ''));
-      return words.every(w => key.includes(w));
+    matches.hidden = !words.length && !type.value;
+    if (matches.hidden) return;
+    if (!index) index = window.prxSearchCars.map(row => {
+      const van = row[2].startsWith('N1 · ');
+      const fuel = row[6] === 'D' ? ' diesel' : ' gasolina';
+      const text = row.slice(0,4).join(' ').replace(/· [0-9]+ Nm/,'') + fuel;
+      return {row, key:norm(text), group:van ? 'van' : row.length===11 ? 'reference' : 'prx'};
     });
+    const found = index.filter(entry =>
+      (!type.value || type.value === entry.group) && words.every(w => entry.key.includes(w))
+    ).map(entry => entry.row);
     if (!found.length) matches.textContent = 'Sin coincidencias. Prueba solo con la marca y el modelo.';
     let limit = 0;
     function nextPage() {
@@ -79,7 +92,7 @@
     }
   };
   document.addEventListener('keydown',e => { if(e.key==='Escape') matches.hidden=true; });
-  document.addEventListener('click',e => {if(!e.target.closest('.quickSearch')) matches.hidden=true;});
+  document.addEventListener('click',e => {if(!e.target.closest('.quickSearch') && e.target!==matches && e.target.isConnected) matches.hidden=true;});
   document.querySelector('.quickSearch').addEventListener('focusout',e=>{
     if(!e.currentTarget.contains(e.relatedTarget)) matches.hidden=true;
   });

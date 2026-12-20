@@ -148,3 +148,6 @@ header img{max-width:28vw;height:auto}
 #dGrid .dcard a:first-of-type{color:var(--fl)}
 @media(max-width:620px){#publicCard fieldset{grid-template-columns:1fr}#distribuidores .top>div{width:100%}#distribuidores select{max-width:none}}
 .catalogTotal{display:block;color:#ccc;margin:-5px 0 12px;font-size:14px}
+.searchLine{display:grid;grid-template-columns:215px 1fr;gap:10px}
+#quickType{background:#121313;border-color:#494949}
+@media(max-width:650px){.searchLine{grid-template-columns:1fr}}
