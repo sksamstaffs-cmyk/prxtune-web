@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CFG = window.PRX_CONFIG || {};
 if (!window.supabase || !CFG.url || /PEGAR/.test(CFG.url)) return;
-const sb = supabase.createClient(CFG.url, CFG.anonKey);
+const sb = window.prxClient;
 const INICIAL = (window.PRX_CARS || []).map(r => r.slice());   // catálogo provisional de cars.js
 const COLS = ['marca','modelo','generacion','motor','combustible','cv','nm','ecu','s1_cv','s1_nm','s1p_cv','s1p_nm','s2_cv','s2_nm','activo'];
 const num = v => { const n = parseInt(String(v ?? '').replace(/[^\d]/g, ''), 10); return Number.isFinite(n) && n > 0 ? n : null; };
@@ -203,9 +203,8 @@ $('caExport').onclick = () => {
   a.download = 'catalogo-prxtune.csv'; document.body.appendChild(a); a.click(); a.remove();
 };
 
-sb.auth.onAuthStateChange(async (ev, s) => {
-  let admin = false;
-  if (s?.user) { const { data } = await sb.from('profiles').select('is_admin').eq('id', s.user.id).single(); admin = !!data?.is_admin; }
+document.addEventListener('prx-profile', event => {
+  let admin = event.detail;
   $('catAdmin').hidden = !admin;
   if (admin) cargaCat();
 });

@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CFG = window.PRX_CONFIG || {};
 const ok = window.supabase && CFG.url && !/PEGAR/.test(CFG.url);
-const sb = ok ? supabase.createClient(CFG.url, CFG.anonKey) : null;
+const sb = ok ? window.prxClient : null;
 
 const PROVS = ['A Coruña','Álava','Albacete','Alicante','Almería','Asturias','Ávila','Badajoz','Baleares','Barcelona','Burgos','Cáceres','Cádiz','Cantabria','Castellón','Ceuta','Ciudad Real','Córdoba','Cuenca','Girona','Granada','Guadalajara','Gipuzkoa','Huelva','Huesca','Jaén','La Rioja','Las Palmas','León','Lleida','Lugo','Madrid','Málaga','Melilla','Murcia','Navarra','Ourense','Palencia','Pontevedra','Salamanca','Santa Cruz de Tenerife','Segovia','Sevilla','Soria','Tarragona','Teruel','Toledo','Valencia','Valladolid','Bizkaia','Zamora','Zaragoza','Andorra','Portugal','Otro país'];
 const TIPOS = ['Taller mecánico general','Taller preparador / especialista','Concesionario o servicio oficial','Taller de electrónica y diagnosis','Camión, agrícola u obra pública','Particular con experiencia','Otro'];
@@ -226,9 +226,8 @@ $('clList').addEventListener('click', async e => {
     carga();
   }
 });
-sb.auth.onAuthStateChange(async (ev, ses) => {
-  esAdmin = false;
-  if (ses?.user) { const { data } = await sb.from('profiles').select('is_admin').eq('id', ses.user.id).single(); esAdmin = !!data?.is_admin; }
+document.addEventListener('prx-profile', event => {
+  esAdmin = event.detail;
   $('colabAdmin').hidden = !esAdmin;
   if (esAdmin) carga();
 });

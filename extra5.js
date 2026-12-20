@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CFG = window.PRX_CONFIG || {};
 const ok = window.supabase && CFG.url && !/PEGAR/.test(CFG.url);
-const sb = ok ? supabase.createClient(CFG.url, CFG.anonKey) : null;
+const sb = ok ? window.prxClient : null;
 const fotoUrl = p => p ? `${CFG.url}/storage/v1/object/public/fotos/${p.split('/').map(encodeURIComponent).join('/')}` : '';
 
 const css = document.createElement('style');
@@ -290,9 +290,8 @@ if ($('webAdmin')) {
 
 if (sb) {
   cargaPublico();
-  sb.auth.onAuthStateChange(async (ev, s) => {
-    esAdmin = false;
-    if (s?.user) { const { data } = await sb.from('profiles').select('is_admin').eq('id', s.user.id).single(); esAdmin = !!data?.is_admin; }
+  document.addEventListener('prx-profile', event => {
+  esAdmin = event.detail;
     pintaAdmin();
   });
 }

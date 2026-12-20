@@ -65,7 +65,7 @@ document.querySelectorAll('#servicios .svc > div').forEach((d, i) => { if (!d.qu
 /* ---------- Distribuidores (público) ---------- */
 const CFG = window.PRX_CONFIG || {};
 const ok = window.supabase && CFG.url && !/PEGAR/.test(CFG.url);
-const sb = ok ? supabase.createClient(CFG.url, CFG.anonKey) : null;
+const sb = ok ? window.prxClient : null;
 const contacto = $('contacto');
 if (contacto) contacto.insertAdjacentHTML('beforebegin', `
 <section id="distribuidores"><div class="wrap">
@@ -166,9 +166,8 @@ function alertaDist(t) { const n = document.createElement('p'); n.className = 'e
 
 if (sb) {
   cargaDist();
-  sb.auth.onAuthStateChange(async (ev, s) => {
-    esAdmin = false;
-    if (s?.user) { const { data } = await sb.from('profiles').select('is_admin').eq('id', s.user.id).single(); esAdmin = !!data?.is_admin; }
+  document.addEventListener('prx-profile', event => {
+  esAdmin = event.detail;
     if ($('distAdmin')) $('distAdmin').hidden = !esAdmin;
     cargaDist();
   });

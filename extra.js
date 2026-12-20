@@ -67,7 +67,7 @@ if (nav && !nav.querySelector('a[href="#faq"]')) {
 /* ---------- Mi cuenta (miembros) ---------- */
 const CFG = window.PRX_CONFIG || {};
 if (!window.supabase || !CFG.url || /PEGAR/.test(CFG.url)) return;
-const sb = supabase.createClient(CFG.url, CFG.anonKey);
+const sb = window.prxClient;
 const ok = $('panelOk');
 if (ok) {
   ok.insertAdjacentHTML('beforeend', `

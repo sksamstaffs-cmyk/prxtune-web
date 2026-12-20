@@ -44,7 +44,7 @@ const CFG = window.PRX_CONFIG || {};
 const configured = CFG.url && !/PEGAR/.test(CFG.url) && CFG.anonKey && !/PEGAR/.test(CFG.anonKey);
 if (!configured) $('cfgWarn').style.display = 'block';
 const authFlow = (/type=(invite|recovery|signup)/.exec(location.hash) || [])[1];
-const sb = configured ? supabase.createClient(CFG.url, CFG.anonKey) : null;
+const sb = window.prxClient = configured ? supabase.createClient(CFG.url, CFG.anonKey) : null;
 
 // Formulario de contacto → tabla solicitudes
 $('fContacto').onsubmit = async e => {
@@ -72,10 +72,21 @@ $('fLogin').onsubmit = async e => {
   e.preventDefault();
   if (!sb) { $('lErr').textContent = 'El acceso aún no está configurado.'; $('lErr').hidden = false; return; }
   $('lBtn').disabled = true;
-  const { error } = await sb.auth.signInWithPassword({ email: $('lEmail').value.trim(), password: $('lPass').value });
-  $('lBtn').disabled = false; $('lPass').value = '';
-  if (error) { $('lErr').textContent = 'Email o contraseña incorrectos.'; $('lErr').hidden = false; return; }
+  $('lErr').hidden = true;
+  let response;
+  try {
+    response = await sb.auth.signInWithPassword({ email: $('lEmail').value.trim(), password: $('lPass').value });
+  } catch {
+    response = { error: { status: 0 } };
+  } finally {
+    $('lBtn').disabled = false;
+    $('lPass').value = '';
+  }
+  const { error, data } = response;
+  if (error) { $('lErr').textContent = error.status === 400 ? 'Email o contraseña incorrectos o correo sin confirmar.' : 'No se ha podido iniciar sesión. Inténtalo de nuevo.'; $('lErr').hidden = false; return; }
   $('login').classList.remove('on');
+  history.replaceState(null, '', location.pathname + location.search + '#panel');
+  await entrar(data.user, true);
 };
 $('lForgot').onclick = async () => {
   const email = $('lEmail').value.trim();
@@ -116,18 +127,42 @@ if (sb) {
   });
 }
 
-async function entrar(user) {
-  const { data: p } = await sb.from('profiles').select('*').eq('id', user.id).single();
+let profileTask, profileUser;
+async function entrar(user, explicit = false) {
+  if (me?.id === user.id) {
+    if (explicit && !$('privado').classList.contains('on')) await showPriv();
+    return;
+  }
+  if (profileTask && profileUser === user.id) return profileTask;
+  profileUser = user.id;
+  const task = loadProfile(user,explicit);
+  profileTask = task;
+  try { await task; } finally { if (profileTask === task) profileTask = null; }
+}
+async function loadProfile(user,explicit) {
+  const { data: p, error } = await sb.from('profiles').select('*').eq('id', user.id).single();
+  if (profileUser !== user.id) return;
+  if (error || !p) {
+    openLogin();
+    $('lErr').hidden = false;
+    $('lErr').textContent = 'No se ha podido cargar tu perfil. Vuelve a intentarlo.';
+    return;
+  }
   me = { id: user.id, email: user.email, nombre: p?.nombre || user.email, admin: !!p?.is_admin, ok: !!(p?.aprobado || p?.is_admin) };
   $('navLogin').textContent = 'Mi panel';
+  document.dispatchEvent(new CustomEvent('prx-profile', {detail:me.admin}));
   if (authFlow === 'invite' || authFlow === 'recovery') { $('newpass').classList.add('on'); return; }
-  if (!$('privado').classList.contains('on') && !/#(proyectos|servicios|contacto)/.test(location.hash)) showPriv();
+  if (!$('privado').classList.contains('on') && (explicit || !location.hash || location.hash === '#panel' || location.hash === '#inicio' || authFlow)) await showPriv();
 }
 function salir() {
+  profileUser = profileTask = null;
+  document.dispatchEvent(new CustomEvent('prx-profile', {detail:false}));
+  if (location.hash === '#panel') history.replaceState(null,'',location.pathname + location.search);
   me = null; jobs = []; $('privado').classList.remove('on'); $('publico').style.display = ''; $('navLogin').textContent = 'Área miembros';
 }
 async function showPriv() {
   if (!me) return openLogin();
+  history.replaceState(null,'',location.pathname + location.search + '#panel');
   $('publico').style.display = 'none'; $('privado').classList.add('on');
   $('pendiente').hidden = me.ok; $('panelOk').hidden = !me.ok;
   scrollTo(0, 0);
