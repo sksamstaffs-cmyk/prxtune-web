@@ -97,3 +97,40 @@ body:has(#photoViewer[open]){overflow:hidden}
 #mes{text-transform:none}
 #mes:first-letter{text-transform:uppercase}
 @media(max-width:500px){#mes{font-size:14px}#agenda .calh{gap:4px}}
+header #navLogin{font:600 14px Barlow,sans-serif;background:transparent;color:#ddd;border:1px solid #555;border-radius:6px;min-height:38px;padding:0 12px;cursor:pointer;white-space:nowrap}
+header #navLogin:hover{color:var(--fl);border-color:var(--fl)}
+#mainNav details{position:relative}
+#mainNav summary{cursor:pointer;font:600 16px Saira,sans-serif;padding:10px}
+#mainNav details div{position:absolute;background:#151515;min-width:215px;border:1px solid #333;padding:6px;right:0}
+#mainNav details a{display:block}
+#mainNav a[href="#contacto"]{order:5;color:var(--fl)}
+body:has(#privado.on) :is(#mainNav,#menuToggle,#navLogin){display:none}
+body:has(#privado.on) header a:after{content:"Volver a la web";font:600 14px Barlow,sans-serif;margin-left:20px;vertical-align:middle}
+header img{vertical-align:middle}
+.quickSearch{position:relative;margin:0 0 16px}
+#quick{background:#0b0b0c;border-color:#494949}
+#matches{margin-top:5px;background:#111;border:1px solid #444;color:#ddd;max-height:230px;overflow:auto;padding:8px}
+#matches button,.shortcuts button{background:#202123;border:1px solid #373739;color:#eee;cursor:pointer;font-size:15px;border-radius:5px;padding:8px 12px;min-height:40px}
+#matches button{width:100%;display:block;text-align:left;margin-bottom:3px}
+#matches button:hover,.shortcuts button:hover{color:var(--fl)}
+#panelOk .inactiveSection{display:none}
+#privado{padding-top:16px}
+#panelOk .ptop h1{font-size:26px}
+#panelOk .stats button{padding:9px 14px}
+#panelOk .stats b{font-size:24px}
+#panelOk .stats{margin-bottom:4px}
+#panelOk .shortcuts{gap:6px;position:static}
+#panelOk .shortcuts button[aria-pressed=true]{background:var(--fl);color:black;font-weight:600}
+#panelOk .arch{margin:0}
+#panelOk .cal button{min-height:43px}
+@media(max-width:1260px){
+#mainNav details div{position:static;border:0}
+header .wrap{gap:9px}
+header #navLogin{font-size:13px;padding:0 8px}
+}
+@media(max-width:540px){
+header #menuToggle{font-size:14px;padding:6px;min-height:38px}
+header .wrap{padding-inline:12px}
+header img{max-width:28vw;height:auto}
+#panelOk .shortcuts button{font-size:14px;padding:7px}
+}

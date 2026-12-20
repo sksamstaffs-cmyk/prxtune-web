@@ -30,6 +30,7 @@ function render() {
   const hp = f ? Math.round(cv * f[0]) : 0, tq = f ? Math.round(nm * f[1]) : 0, maxH = cv * 1.5, maxT = nm * 1.5;
   const bar = (l, v, u, max, up, g) => `<div class="bar"><div class="lbl"><span>${l}${g ? ` <span class="gain">+${g} ${u}</span>` : ''}</span><b>${v} ${u}</b></div><div class="track"><div class="fill${up ? ' up' : ''}" style="width:${v / max * 100}%"></div></div></div>`;
   r.innerHTML = `<div class="rhead"><b>${esc(sM.value + ' ' + sMo.value)}</b><span>${esc(motor)}${ecu ? ' · ' + esc(ecu) : ''}</span></div>
+  ${f && !ov ? '<p class="note">Estimación genérica por combustible. Confirma los valores de este motor con PRX antes de reservar.</p>' : ''}
   <div class="tabs">${STAGES.slice(1).map((x, i) => `<button data-s="${i + 1}" aria-pressed="${i + 1 === stageSel}">${x[0]}</button>`).join('')}</div>
   ${f ? `<div class="bars">${bar('Potencia serie', cv, 'cv', maxH)}${bar('Potencia ' + s[0], hp, 'cv', maxH, 1, hp - cv)}${bar('Par serie', nm, 'Nm', maxT)}${bar('Par ' + s[0], tq, 'Nm', maxT, 1, tq - nm)}</div>`
       : `<div class="consult"><b>${s[0]}: consultar</b><p>Serie: ${cv} cv · ${nm} Nm. Este nivel se hace a medida según la preparación del coche.</p><a class="btn" href="#contacto">Pedir presupuesto</a></div>`}
@@ -158,7 +159,7 @@ function salir() {
   profileUser = profileTask = null;
   document.dispatchEvent(new CustomEvent('prx-profile', {detail:false}));
   if (location.hash === '#panel') history.replaceState(null,'',location.pathname + location.search);
-  me = null; jobs = []; $('privado').classList.remove('on'); $('publico').style.display = ''; $('navLogin').textContent = 'Área miembros';
+  me = null; jobs = []; $('privado').classList.remove('on'); $('publico').style.display = ''; $('navLogin').textContent = 'Miembros';
 }
 async function showPriv() {
   if (!me) return openLogin();
@@ -339,7 +340,7 @@ $('stats').onclick = e => {
   const button = e.target.closest('[data-filter]');
   if (!button) return;
   filterJobs(+button.dataset.filter);
-  $('archivo').scrollIntoView();
+  document.querySelector('[data-section=archivo]').click();
 };
 
 $('fJob').onsubmit = async e => {

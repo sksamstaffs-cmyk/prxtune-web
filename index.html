@@ -42,10 +42,10 @@ nav a:hover{color:var(--fl)}
   <a href="#inicio" aria-label="Inicio"><img src="logo.png" alt="PRX Tune"></a>
   <button id="menuToggle" aria-expanded="false" aria-controls="mainNav">☰ Menú</button>
   <nav id="mainNav">
-    <a href="#proyectos">Proyectos</a>
+    <a href="#proyectos">Busca tu coche</a>
     <a href="#servicios" class="hide">Servicios</a>
     <a href="#contacto" class="hide">Contacto</a>
-    <button class="btn" id="navLogin">Área de miembros</button>
+    <button class="btn" id="navLogin">Miembros</button>
   </nav>
 </div></header>
 
@@ -72,6 +72,10 @@ nav a:hover{color:var(--fl)}
   </div>
   <div class="finder" id="proyectos">
     <h2>Busca tu coche</h2>
+    <div class="quickSearch">
+      <input id="quick" type="search" aria-label="Buscar por modelo, motor o potencia" autocomplete="off" placeholder="Ej. Golf 150, Ibiza TDI, BMW 320d">
+      <div id="matches" hidden></div>
+    </div>
     <div class="steps">
       <div><label for="sMarca">Marca</label><select id="sMarca"></select></div>
       <div><label for="sModelo">Modelo</label><select id="sModelo" disabled></select></div>
@@ -290,7 +294,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
       </form>
     </div>
   </div>
-  <div class="arch"><div class="panel">
+  <div class="arch" id="toolsPanel"><div class="panel">
     <div class="bar2"><h2>Quitar DTC · EDC15P</h2></div>
     <div class="jform">
       <div class="full"><label for="dFile">Lectura EDC15P (512 KB)</label><input id="dFile" type="file" accept=".bin,.ori,.mod,.org"></div>
@@ -335,7 +339,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
   const menu = document.getElementById('menuToggle');
   const opened = () => menu.getAttribute('aria-expanded') === 'true';
   document.addEventListener('click', event => {
-    menu.setAttribute('aria-expanded', String(menu.contains(event.target) && !opened()));
+    menu.setAttribute('aria-expanded', String(event.target.closest("#mainNav summary") ? opened() : menu.contains(event.target) && !opened()));
   });
   document.addEventListener('keydown', event => {
     if (opened() && event.key === 'Escape') {
@@ -379,5 +383,6 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
   viewer.onclick = event => { if (event.target === viewer) viewer.close(); };
 })();
 </script>
+<script src="navigation.js"></script>
 </body>
 </html>
