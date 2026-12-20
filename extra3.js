@@ -33,12 +33,15 @@ async function usarCatalogoBD() {
   if (!rows.length) return;
   const CARS = window.PRX_CARS;
   CARS.length = 0; rows.filter(v => v.cv && v.nm).forEach(v => CARS.push(aFila(v)));
+  window.prxSearchCars.length = 0;
+  window.prxSearchCars.push(...CARS,...(window.PRX_REFERENCES || []));
+  document.dispatchEvent(new Event('prx-catalog'));
   const sel = $('sMarca'); if (!sel) return;
-  const marcas = [...new Set(CARS.map(c => c[0]))].sort((a, b) => a.localeCompare(b, 'es'));
+  const marcas = [...new Set(window.prxSearchCars.map(c => c[0]))].sort((a, b) => a.localeCompare(b, 'es'));
   sel.innerHTML = '<option value="">Elige marca</option>' + marcas.map(m => `<option>${esc(m)}</option>`).join('');
   sel.value = ''; sel.dispatchEvent(new Event('change'));
   const nota = document.querySelector('#proyectos .note');
-  if (nota) nota.textContent = `${CARS.length} motores en el catálogo. Potencias orientativas: la cifra real depende de la reprogramación hecha para tu coche.`;
+  if (nota) nota.textContent = `${CARS.length} motores PRX más referencias ASTRA de Suiza. Potencias orientativas: la cifra real depende de la reprogramación hecha para tu coche.`;
 }
 usarCatalogoBD();
 

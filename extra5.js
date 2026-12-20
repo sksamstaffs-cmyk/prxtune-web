@@ -127,6 +127,7 @@ function extraResultado() {
     if (fin > mas && mas > 0) g.insertAdjacentHTML('afterend', ` <span class="pct">(+${Math.round(mas / (fin - mas) * 100)}%)</span>`);
   });
   res.insertAdjacentHTML('beforeend', `<div class="citaBox"><button type="button" class="btn" id="citaBtn">Pedir cita para este coche</button>${AJ.whatsapp ? '<a class="btn ghost" id="citaWa" target="_blank" rel="noopener">Preguntar por WhatsApp</a>' : ''}</div>`);
+  if (!stage) $('citaBtn').textContent = 'Consultar este motor';
   const coche = cocheElegido();
   $('citaBtn').onclick = () => irContacto(coche, `Quiero ${stage || 'información'} para este coche.`);
   if ($('citaWa')) $('citaWa').href = waLink(`Hola PRX Tune, quiero información de ${stage || 'reprogramación'} para ${coche}.`);

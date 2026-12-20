@@ -83,7 +83,7 @@ nav a:hover{color:var(--fl)}
       <div><label for="sMotor">Motor</label><select id="sMotor" disabled></select></div>
     </div>
     <div id="result" style="margin-top:18px"></div>
-    <p class="note" style="margin:12px 0 0">Catálogo provisional. Las cifras de serie están pendientes de revisión y las ganancias son orientativas.</p>
+    <p class="note" style="margin:12px 0 0">Catálogo PRX y referencias de <a href="https://opendata.astra.admin.ch/ivzod/4000-Typengenehmigungen_TAS/4300-Datensaetze/" target="_blank" rel="noopener">ASTRA Suiza</a>. Comprueba el código de motor. Las ganancias son orientativas.</p>
   </div>
 </div></section>
 
@@ -328,6 +328,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 <script src="config.js"></script>
 <script src="cars.js"></script>
 <script src="edc15dtc.js"></script>
+<script src="astra.js"></script>
 <script src="app.js"></script>
 <script src="extra.js"></script>
 <script src="extra2.js"></script>
@@ -383,6 +384,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
   viewer.onclick = event => { if (event.target === viewer) viewer.close(); };
 })();
 </script>
+<script src="directory.js"></script>
 <script src="navigation.js"></script>
 </body>
 </html>

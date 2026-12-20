@@ -8,7 +8,7 @@
   const more = document.createElement('details');
   more.innerHTML = '<summary>Más</summary><div></div>';
   nav.insertBefore(more, nav.querySelector('[href="#contacto"]'));
-  for (const id of ['disciplinas','faq','distribuidores','colabora']) {
+  for (const id of ['disciplinas','faq','colabora']) {
     const link = nav.querySelector('[href="#'+id+'"]');
     if (link) more.lastElementChild.append(link);
   }
@@ -20,6 +20,14 @@
     if (e.key === 'Escape') more.open = false;
   });
   const input = byId('quick'), matches = byId('matches');
+  const total = document.createElement('span');
+  total.className='catalogTotal';
+  input.parentElement.before(total);
+  function showTotal() {
+    total.textContent = window.prxSearchCars.length.toLocaleString('es-ES') + ' fichas · ' + new Set(window.prxSearchCars.map(r=>r[0])).size + ' marcas';
+  }
+  showTotal();
+  document.addEventListener('prx-catalog',showTotal);
   const norm = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
   const selects = ['sMarca','sModelo','sGen','sMotor'].map(byId);
   input.oninput = () => {
@@ -27,12 +35,16 @@
     matches.replaceChildren();
     matches.hidden = !words.length;
     if (!words.length) return;
-    const found = window.PRX_CARS.filter(row => {
-      const key = norm(row.slice(0,4).join(' '));
+    const found = window.prxSearchCars.filter(row => {
+      const key = norm(row.slice(0,4).join(' ').replace(/· [0-9]+ Nm/,'') + (row.length===11 ? (row[6]==='D'?' diesel':' gasolina') : ''));
       return words.every(w => key.includes(w));
     });
     if (!found.length) matches.textContent = 'Sin coincidencias. Prueba solo con la marca y el modelo.';
-    for (const row of found.slice(0,12)) {
+    let limit = 0;
+    function nextPage() {
+      const start = limit;
+      limit += 20;
+      for (const row of found.slice(start,limit)) {
       const button = document.createElement('button');
       button.textContent = row.slice(0,4).join(' · ');
       button.onclick = () => {
@@ -45,7 +57,15 @@
         byId('result').scrollIntoView({block:'nearest'});
       };
       matches.append(button);
+      }
+      if (found.length > limit) {
+        const more = document.createElement('button');
+        more.textContent = 'Ver más resultados (' + (found.length-limit) + ' restantes)';
+        more.onclick = () => { more.remove(); nextPage(); matches.children[limit-20]?.focus(); };
+        matches.append(more);
+      }
     }
+    nextPage();
   };
   input.onfocus = input.oninput;
   input.onkeydown = e => {

@@ -134,3 +134,17 @@ header .wrap{padding-inline:12px}
 header img{max-width:28vw;height:auto}
 #panelOk .shortcuts button{font-size:14px;padding:7px}
 }
+.factory{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.factory div{background:#121212;border-left:3px solid var(--fl);padding:12px}
+.factory b{display:block;color:var(--fl);font:italic 900 clamp(20px,3vw,34px) Saira,sans-serif}
+#publicCard{border-top:1px solid #444;margin-top:26px;padding-top:24px}
+#publicCard fieldset{margin:0;padding:0;border:0;gap:14px}
+#publicCard .consent{display:flex;align-items:center;font-size:16px;gap:10px;color:#fff}
+#publicCard input[type=checkbox]{width:22px;accent-color:var(--fl)}
+#publicCard [hidden]{display:none}
+#publicCard [role=status]{color:var(--fl)}
+#dGrid .dcard{overflow-wrap:anywhere}
+#dGrid .dcard a{padding:7px 0}
+#dGrid .dcard a:first-of-type{color:var(--fl)}
+@media(max-width:620px){#publicCard fieldset{grid-template-columns:1fr}#distribuidores .top>div{width:100%}#distribuidores select{max-width:none}}
+.catalogTotal{display:block;color:#ccc;margin:-5px 0 12px;font-size:14px}

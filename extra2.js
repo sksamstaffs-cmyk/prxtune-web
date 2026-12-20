@@ -69,42 +69,50 @@ const sb = ok ? window.prxClient : null;
 const contacto = $('contacto');
 if (contacto) contacto.insertAdjacentHTML('beforebegin', `
 <section id="distribuidores"><div class="wrap">
-  <div class="top"><h2>Distribuidores</h2>
+  <div class="top"><div><div class="eyebrow">Red PRX Tune</div><h2>Dónde estamos</h2></div>
+    <div><label for="dSearch" class="note">Taller o localidad</label><input id="dSearch" type="search" placeholder="Busca por nombre o ciudad"></div>
     <div><label for="dProv" class="note">Provincia</label><select id="dProv"><option value="">Todas</option></select></div>
   </div>
   <div class="dgrid" id="dGrid"><p class="note">Cargando distribuidores…</p></div>
 </div></section>`);
 const nav = document.querySelector('header nav');
 if (nav && !nav.querySelector('a[href="#distribuidores"]')) {
-  const a = document.createElement('a'); a.href = '#distribuidores'; a.className = 'hide'; a.textContent = 'Distribuidores';
+  const a = document.createElement('a'); a.href = '#distribuidores'; a.className = 'hide'; a.textContent = 'Dónde estamos';
   nav.insertBefore(a, nav.querySelector('a[href="#contacto"]'));
 }
-let DIST = [];
+let DIST = [], locales = [];
 const telHref = t => 'tel:' + String(t).replace(/[^\d+]/g, '');
 const webHref = w => /^https?:\/\//i.test(w) ? w : 'https://' + w;
 function pintaPublico() {
   const g = $('dGrid'); if (!g) return;
   const p = $('dProv').value;
-  const L = DIST.filter(d => d.activo && (!p || d.provincia === p));
+  const clean = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  const search = clean($('dSearch').value);
+  const L = [...locales,...DIST].filter(d => d.activo && (!p || d.provincia === p) && clean([d.nombre,d.ciudad,d.provincia].join(' ')).includes(search));
   g.innerHTML = L.length ? L.map(d => `<div class="dcard"><h3>${esc(d.nombre)}</h3>
     <div class="loc">${esc([d.ciudad, d.provincia].filter(Boolean).join(' · '))}</div>
+    ${d.direccion ? `<p>${esc(d.direccion)}</p>` : ''}
+    ${d.ciudad ? `<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([d.direccion,d.ciudad,d.provincia].filter(Boolean).join(', '))}">Ver ${d.direccion?'dirección':'localidad'} en Maps ↗</a>` : ''}
     ${d.telefono ? `<a href="${esc(telHref(d.telefono))}">📞 ${esc(d.telefono)}</a>` : ''}
     ${d.email ? `<a href="mailto:${esc(d.email)}">✉ ${esc(d.email)}</a>` : ''}
     ${d.web ? `<a href="${esc(webHref(d.web))}" target="_blank" rel="noopener">↗ ${esc(d.web.replace(/^https?:\/\//, ''))}</a>` : ''}
     ${d.notas ? `<p>${esc(d.notas)}</p>` : ''}</div>`).join('')
-    : '<p class="note">Todavía no hay distribuidores en esta zona. Escríbenos desde el formulario de contacto.</p>';
+    : '<p class="note">No hay fichas en esta zona. <a href="#contacto">Consulta tu ubicación con PRX</a>.</p>';
 }
 async function cargaDist() {
   if (!sb) { $('dGrid').innerHTML = ''; return; }
-  const { data, error } = await sb.from('distribuidores').select('*').order('orden').order('nombre');
-  if (error) { $('dGrid').innerHTML = '<p class="note">No se han podido cargar los distribuidores.</p>'; return; }
+  const [{ data, error }, publicRows] = await Promise.all([sb.from('distribuidores').select('*').order('orden').order('nombre'),sb.rpc('prx_directorio')]);
+  locales = (publicRows.data || []).map(d=>({...d,activo:true}));
+  if (error && publicRows.error) { $('dGrid').innerHTML = '<p class="note">No se han podido cargar los distribuidores.</p>'; return; }
   DIST = data || [];
-  const provs = [...new Set(DIST.filter(d => d.activo && d.provincia).map(d => d.provincia))].sort((a, b) => a.localeCompare(b, 'es'));
+  const provs = [...new Set([...locales,...DIST].filter(d => d.activo && d.provincia).map(d => d.provincia))].sort((a, b) => a.localeCompare(b, 'es'));
   const sel = $('dProv'), cur = sel.value;
   sel.innerHTML = '<option value="">Todas</option>' + provs.map(p => `<option>${esc(p)}</option>`).join('');
   if (provs.includes(cur)) sel.value = cur;
   pintaPublico(); pintaAdmin();
 }
+document.addEventListener('prx-directory', cargaDist);
+$('dSearch')?.addEventListener('input',pintaPublico);
 $('dProv')?.addEventListener('change', pintaPublico);
 
 /* ---------- Distribuidores (admin) ---------- */
