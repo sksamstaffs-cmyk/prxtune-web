@@ -112,8 +112,9 @@
   };
   document.addEventListener('keydown',e => { if(e.key==='Escape') matches.hidden=true; });
   document.addEventListener('click',e => {if(!e.target.closest('.quickSearch') && e.target!==matches && e.target.isConnected) matches.hidden=true;});
-  document.querySelector('.quickSearch').addEventListener('focusout',e=>{
-    if(!e.currentTarget.contains(e.relatedTarget)) matches.hidden=true;
+  // Safari puede desenfocar el campo antes de enviar el clic al resultado táctil.
+  document.addEventListener('focusin',e=>{
+    if(!e.target.closest('.quickSearch')) matches.hidden=true;
   });
   const menu = document.querySelector('#panelOk .shortcuts');
   menu.replaceChildren();

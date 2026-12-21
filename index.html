@@ -152,11 +152,11 @@ footer{padding:24px 0;color:var(--grey);font-size:13px;border-top:1px solid var(
     <p class="note">Las modificaciones de potencia en vehículos de vía pública requieren homologación en ITV. Reprogramaciones destinadas a uso en competición. No vendemos mapas ni archivos sueltos.</p>
   </div>
   <form id="fContacto">
-    <input id="cNombre" maxlength="120" placeholder="Nombre" required>
-    <input id="cEmail" maxlength="200" type="email" placeholder="Email" required>
-    <input id="cTel" maxlength="40" type="tel" placeholder="Teléfono">
-    <input id="cCoche" maxlength="300" placeholder="Coche, motor y matrícula">
-    <textarea id="cMsj" maxlength="2000" rows="3" placeholder="¿Qué buscas?" style="background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:inherit"></textarea>
+    <input id="cNombre" aria-label="Nombre" autocomplete="name" maxlength="120" placeholder="Nombre" required>
+    <input id="cEmail" aria-label="Correo electrónico" autocomplete="email" maxlength="200" type="email" placeholder="Email" required>
+    <input id="cTel" aria-label="Teléfono" autocomplete="tel" maxlength="40" type="tel" placeholder="Teléfono">
+    <input id="cCoche" aria-label="Marca, modelo y motor" maxlength="300" placeholder="Marca, modelo, año y motor">
+    <textarea id="cMsj" aria-label="Mensaje" maxlength="2000" rows="3" placeholder="¿Qué buscas?" style="background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:inherit"></textarea>
     <button class="btn" id="cBtn">Enviar</button>
     <p class="note" id="cMsg" role="status" hidden></p>
   </form>
@@ -327,14 +327,14 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 <script src="edc15dtc.js"></script>
 <script src="astra.js"></script>
 <script src="session.js"></script>
-<script src="app.js?v=login3"></script>
+<script src="app.js?v=ficha4"></script>
 <script src="extra.js"></script>
 <script src="provinces.js"></script>
 <script src="map.js"></script>
 <script src="extra2.js"></script>
 <script src="extra3.js"></script>
 <script src="extra4.js"></script>
-<script src="extra5.js"></script>
+<script src="extra5.js?v=ficha4"></script>
 <script>
 (() => {
   const menu = document.getElementById('menuToggle');
@@ -386,7 +386,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 </script>
 <script src="directory.js"></script>
 <script src="news.js"></script>
-<script src="navigation.js"></script>
+<script src="navigation.js?v=ficha4"></script>
 <script async src="espana.js"></script>
 </body>
 </html>

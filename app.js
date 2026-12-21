@@ -16,12 +16,14 @@ let stageSel=1, car=null;
 window.prxChoose = row => { car=row; stageSel=1; render(); };
 function render() {
   const r = $('result');
+  window.prxSummary = '';
   window.prxChosen = car ? car.slice(0,4).join(' ') : '';
   if (!car) {r.replaceChildren();return;}
   if (car.length===7) {
     const [brand,version,from,to,cv,cc,fuel]=car;
     const period=to ? from+'–'+to : 'Desde '+from+' (fin sin indicar)';
     window.prxChosen=brand+' '+version+' '+cv+' CV · '+period;
+    window.prxSummary = [window.prxFuel(fuel),cc && cc+' cm³','Potencia de ficha · '+cv+' CV','Fuente · BOE, España'].filter(Boolean).join(' · ');
     r.innerHTML=`<div class="rhead"><b>${esc(brand+' '+version)}</b></div>
       <p>${esc(period)} · ${esc(window.prxFuel(fuel))}${cc?' · '+cc+' cm³':''}</p>
       <div class="factory"><div>Potencia de ficha<b>${cv} CV</b></div></div>
@@ -30,6 +32,7 @@ function render() {
   }
   if (car.length === 11) {
     const [brand,model,type,motor,cv,nm,fuel,ref,year,kw,cc] = car;
+    window.prxSummary = 'Serie · '+cv+' CV · '+nm+' Nm · '+kw+' kW · '+cc+' cm³\nFuente · ASTRA Suiza '+ref+' ('+year+'). La versión española puede variar.';
     r.innerHTML = `<div class="rhead"><b>${esc(brand+' '+model)}</b><span>${esc(type)}</span></div>
       <p>${esc(motor)} · ${window.prxFuel(fuel)} · ${cc} cm³</p>
       <div class="factory"><div>Potencia de serie<b>${cv} CV</b>${kw} kW</div><div>Par de serie<b>${nm} Nm</b></div></div>
@@ -39,12 +42,18 @@ function render() {
   }
   const [, , , motor, cv, nm, fuel, ecu] = car; const s = STAGES[stageSel]; const ov = car[8] && car[8][stageSel]; const f = ov ? [ov[0] / cv, ov[1] / nm] : (F[fuel] || F.D)[stageSel];
   const hp = f ? Math.round(cv * f[0]) : 0, tq = f ? Math.round(nm * f[1]) : 0, maxH = cv * 1.5, maxT = nm * 1.5;
-  const bar = (l, v, u, max, up, g) => `<div class="bar"><div class="lbl"><span>${l}${g ? ` <span class="gain">+${g} ${u}</span>` : ''}</span><b>${v} ${u}</b></div><div class="track"><div class="fill${up ? ' up' : ''}" style="width:${v / max * 100}%"></div></div></div>`;
+  window.prxSummary = [
+    ecu && 'Centralita · '+ecu,
+    'Serie · '+cv+' CV · '+nm+' Nm',
+    s[0]+' · '+(f ? hp+' CV · '+tq+' Nm' : 'Consultar preparación a medida'),
+    f && (ov ? 'Valores orientativos. Confirmar con PRX Tune.' : 'Estimación genérica por combustible. Confirmar con PRX Tune.')
+  ].filter(Boolean).join('\n');
+  const bar = (l, v, u, max, up, g) => `<div class="bar"><div class="lbl"><span>${l}${g ? ` <span class="gain">+${g} ${u}</span>` : ''}</span><b>${v} ${u}</b></div><div class="track"><div class="fill${up ? ' up' : ''}" style="width:${Math.min(100, v / max * 100)}%"></div></div></div>`;
   r.innerHTML = `<div class="rhead"><b>${esc(car[0] + ' ' + car[1])}</b><span>${esc(motor)}${ecu ? ' · ' + esc(ecu) : ''}</span></div>
   ${f && !ov ? '<p class="note">Estimación genérica por combustible. Confirma los valores de este motor con PRX antes de reservar.</p>' : ''}
   <div class="tabs">${STAGES.slice(1).map((x, i) => `<button data-s="${i + 1}" aria-pressed="${i + 1 === stageSel}">${x[0]}</button>`).join('')}</div>
   ${f ? `<div class="bars">${bar('Potencia serie', cv, 'cv', maxH)}${bar('Potencia ' + s[0], hp, 'cv', maxH, 1, hp - cv)}${bar('Par serie', nm, 'Nm', maxT)}${bar('Par ' + s[0], tq, 'Nm', maxT, 1, tq - nm)}</div>`
-      : `<div class="consult"><b>${s[0]}: consultar</b><p>Serie: ${cv} cv · ${nm} Nm. Este nivel se hace a medida según la preparación del coche.</p><a class="btn" href="#contacto">Pedir presupuesto</a></div>`}
+      : `<div class="consult"><b>${s[0]}: consultar</b><p>Serie: ${cv} cv · ${nm} Nm. Este nivel se hace a medida según la preparación del coche.</p></div>`}
   <p class="note" style="margin:10px 0 0">${s[0]}: ${s[1]}.</p>
   <div class="opts">${OPTS.map(o => `<span>${o}</span>`).join('')}</div>`;
   r.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { stageSel = +b.dataset.s; render(); });

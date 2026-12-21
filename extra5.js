@@ -110,8 +110,13 @@ pintaDisc();
 const val = id => ($(id)?.value || '').trim();
 function cocheElegido() { return window.prxChosen || ''; }
 function irContacto(coche, msj) {
-  if ($('cCoche') && coche) $('cCoche').value = coche;
-  if ($('cMsj') && msj && !$('cMsj').value.trim()) $('cMsj').value = msj;
+  for (const [id,value] of [['cCoche',coche],['cMsj',msj]]) {
+    const field = $(id);
+    if (!field.value.trim() || field.value === field.dataset.suggestion) {
+      field.value = value || '';
+      field.dataset.suggestion = field.value;
+    }
+  }
   $('contacto')?.scrollIntoView({ behavior: 'smooth' });
   setTimeout(() => $(coche ? 'cNombre' : 'cCoche')?.focus({ preventScroll: true }), 600);
 }
@@ -126,7 +131,33 @@ function extraResultado() {
     const fin = parseInt(v.textContent, 10), mas = parseInt(g.textContent.replace(/[^\d]/g, ''), 10);
     if (fin > mas && mas > 0) g.insertAdjacentHTML('afterend', ` <span class="pct">(+${Math.round(mas / (fin - mas) * 100)}%)</span>`);
   });
-  res.insertAdjacentHTML('beforeend', `<div class="citaBox"><button type="button" class="btn" id="citaBtn">Pedir cita para este coche</button>${AJ.whatsapp ? '<a class="btn ghost" id="citaWa" target="_blank" rel="noopener">Preguntar por WhatsApp</a>' : ''}</div>`);
+  res.insertAdjacentHTML('beforeend', `<div class="citaBox"><button type="button" class="btn" id="citaBtn">Pedir presupuesto</button>${AJ.whatsapp ? '<a class="btn ghost" id="citaWa" target="_blank" rel="noopener">Preguntar por WhatsApp</a>' : ''}</div>`);
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.className = 'btn ghost';
+  copy.textContent = 'Copiar ficha';
+  copy.id = 'copyFicha';
+  res.querySelector('.citaBox').append(copy);
+  copy.onclick = async () => {
+    const ficha = ['PRX Tune', coche, window.prxSummary, 'https://www.prxtune.com/#proyectos'].join('\n');
+    try {
+      await navigator.clipboard.writeText(ficha);
+      copy.textContent = 'Ficha copiada ✓';
+      setTimeout(()=>copy.textContent='Copiar ficha',2200);
+    } catch {
+      const area = res.querySelector('.copyManual') || document.createElement('textarea');
+      area.className='copyManual';
+      area.readOnly=true;
+      area.setAttribute('aria-label','Ficha para copiar manualmente');
+      area.rows=7;
+      area.style.width='100%';
+      area.value=ficha;
+      res.append(area);
+      area.focus();
+      area.select();
+      copy.textContent='Selecciona y copia el texto';
+    }
+  };
   if (!stage) $('citaBtn').textContent = 'Consultar este motor';
   const coche = cocheElegido();
   $('citaBtn').onclick = () => irContacto(coche, `Quiero ${stage || 'información'} para este coche.`);
@@ -137,7 +168,7 @@ const fin = $('proyectos');
 const ancla = fin?.querySelector('#result');
 if (ancla && !$('noCoche')) {
   ancla.insertAdjacentHTML('afterend', '<a href="#contacto" id="noCoche">¿No encuentras tu coche? Pregúntanos →</a>');
-  $('noCoche').onclick = e => { e.preventDefault(); irContacto('', 'No encuentro mi coche en el buscador. Marca, modelo, año y motor: '); };
+  $('noCoche').onclick = e => { e.preventDefault(); irContacto(window.prxChosen ? '' : $('quick').value.trim().slice(0,300), 'No encuentro mi coche en el buscador. Marca, modelo, año y motor: '); };
 }
 
 /* ---------- Botones flotantes WhatsApp / llamar ---------- */
