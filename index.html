@@ -166,31 +166,36 @@ footer{padding:24px 0;color:var(--grey);font-size:13px;border-top:1px solid var(
 <style>
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;place-items:center;z-index:50;padding:16px}
 .modal.on{display:grid}
-.modal form{background:var(--p1);border:1px solid var(--line);border-top:4px solid var(--fl);border-radius:8px;padding:28px;width:min(400px,100%);display:grid;gap:12px}
+.modal:not(#login) form,#login .loginCard{background:var(--p1);border:1px solid var(--line);border-top:4px solid var(--fl);border-radius:8px;padding:28px;width:min(400px,100%);display:grid;gap:12px}
+#fLogin{display:grid;gap:12px;min-width:0} #fLogin input{min-width:0}
 .modal h2{font-size:26px}
 .err{color:#ff6b6b;margin:0}
 .linkbtn{background:none;border:0;color:var(--grey);text-decoration:underline;cursor:pointer;padding:0;font-size:14px;justify-self:start}
 </style>
 <div id="login" class="modal" role="dialog" aria-modal="true" aria-labelledby="lgT">
-  <form id="fLogin" method="post" autocomplete="on">
-    <h2 id="lgT">Área de miembros</h2>
+  <div class="loginCard">
+  <form id="fLogin" name="login" method="post" autocomplete="on">
+    <h2 id="lgT">Iniciar sesión</h2>
     <input name="email" aria-label="Correo electrónico" id="lEmail" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" type="email" placeholder="Email" autocomplete="username" required>
-    <input name="password" aria-label="Contraseña" id="lPass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <input name="password" aria-label="Contraseña actual" id="lPass" type="password" placeholder="Contraseña actual" autocomplete="current-password" required>
     <div class="remember"><label><input id="keepLogin" type="checkbox"> Mantener sesión iniciada</label>
     <small>Desmárcalo en equipos compartidos. La sesión durará solo en esta pestaña.</small></div>
     <p id="lErr" role="status" class="err" hidden></p>
     <div style="display:flex;gap:8px"><button class="btn" id="lBtn" type="submit">Entrar</button><button type="button" class="btn ghost" id="lCancel">Cancelar</button></div>
+  </form>
     <button type="button" class="linkbtn" id="lForgot">Enviar enlace para recuperar la contraseña</button>
     <button type="button" class="linkbtn" id="lToReg" style="color:var(--fl)">¿No tienes cuenta? Regístrate</button>
-  </form>
+  </div>
 </div>
 <div id="registro" class="modal" role="dialog" aria-modal="true" aria-labelledby="rgT">
   <form id="fReg">
     <h2 id="rgT">Crear cuenta</h2>
+    <template id="regFields">
     <input id="rNombre" placeholder="Nombre o taller" autocomplete="organization" required>
     <input id="rTel" type="tel" placeholder="Teléfono" autocomplete="tel" required>
     <input id="rEmail" type="email" placeholder="Email" autocomplete="email" required>
     <input id="rPass" type="password" placeholder="Contraseña (mínimo 8)" autocomplete="new-password" minlength="8" required>
+    </template>
     <p id="rErr" class="err" hidden></p>
     <div style="display:flex;gap:8px"><button class="btn" id="rBtn">Registrarme</button><button type="button" class="btn ghost" id="rCancel">Cancelar</button></div>
     <p class="note" style="margin:0">Te enviaremos un email para confirmar tu dirección. Después, PRX Tune valida la cuenta y ya puedes agendar trabajos.</p>
@@ -199,8 +204,10 @@ footer{padding:24px 0;color:var(--grey);font-size:13px;border-top:1px solid var(
 <div id="newpass" class="modal" role="dialog" aria-modal="true" aria-labelledby="npT">
   <form id="fNewPass">
     <h2 id="npT">Elige tu contraseña</h2>
+    <template id="newFields">
     <input id="npPass" type="password" placeholder="Nueva contraseña (mínimo 8)" autocomplete="new-password" minlength="8" required>
     <input id="npPass2" type="password" placeholder="Repite la contraseña" autocomplete="new-password" minlength="8" required>
+    </template>
     <p id="npErr" class="err" hidden></p>
     <button class="btn">Guardar contraseña</button>
     <button class="linkbtn" type="button" id="npCancel">Cancelar</button>

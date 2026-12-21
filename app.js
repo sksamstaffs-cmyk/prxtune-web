@@ -110,15 +110,30 @@ const fin = h => String(+h.slice(0, 2) + 1).padStart(2, '0') + ':00';
 const now = new Date();
 let me = null, jobs = [], perfiles = {}, ocupados = [], view = new Date(now.getFullYear(), now.getMonth(), 1), selDay = ymd(now);
 
+// Los campos de alta y recuperación solo existen mientras se usan.
+function hideCredentialDialog(id) {
+  $(id).classList.remove('on');
+  $(id).querySelectorAll('input').forEach(field => field.remove());
+}
+function showCredentialDialog(id) {
+  if ($(id).classList.contains('on')) return;
+  hideCredentialDialog(id === 'registro' ? 'newpass' : 'registro');
+  $('login').classList.remove('on');
+  loginForm.reset();
+  loginForm.remove();
+  const template = $(id).querySelector('template');
+  template.after(template.content.cloneNode(true));
+  $(id).classList.add('on');
+}
 const loginForm = $('fLogin');
 function restoreLogin() {
   if (!loginForm.isConnected) {
     loginForm.reset();
-    $('login').append(loginForm);
+    $('login').querySelector('.loginCard').prepend(loginForm);
     $('keepLogin').checked = remembered;
   }
 }
-const openLogin = () => { restoreLogin(); $('login').classList.add('on'); $('lErr').hidden = true; $('lEmail').focus(); };
+const openLogin = () => { hideCredentialDialog('registro'); hideCredentialDialog('newpass'); restoreLogin(); $('login').classList.add('on'); $('lErr').hidden = true; $('lEmail').focus(); };
 $('navLogin').onclick = () => me ? showPriv() : openLogin();
 $('lCancel').onclick = () => $('login').classList.remove('on');
 $('fLogin').onsubmit = async e => {
@@ -167,12 +182,12 @@ $('lForgot').onclick = async () => {
 document.addEventListener('click',e=>{
   if(e.target.id!=='changePassword' || !me) return;
   $('npErr').hidden=true;
-  $('newpass').classList.add('on');
+  showCredentialDialog('newpass');
   $('npPass').focus();
 });
 $('npCancel').onclick = async () => {
   $('fNewPass').reset();
-  $('newpass').classList.remove('on');
+  hideCredentialDialog('newpass');
   if (authFlow==='recovery'||authFlow==='invite') {
     authFlow=null;
     await sb.auth.signOut({scope:'local'});
@@ -182,18 +197,19 @@ $('fNewPass').onsubmit = async e => {
   e.preventDefault();
   if ($('npPass').value !== $('npPass2').value) { $('npErr').textContent = 'Las contraseñas no coinciden.'; $('npErr').hidden = false; return; }
   const { data: updated, error } = await sb.auth.updateUser({ password: $('npPass').value });
+  if (!$('npPass')) return;
   $('npPass').value = $('npPass2').value = '';
   if (error) { $('npErr').textContent = 'No se ha podido guardar: ' + error.message; $('npErr').hidden = false; return; }
   authFlow=null;
-  $('newpass').classList.remove('on');
+  hideCredentialDialog('newpass');
   history.replaceState(null, '', location.pathname);
   toast('Contraseña guardada');
   if (!me) await entrar(updated.user,true);
   else if (!$('privado').classList.contains('on')) await showPriv();
 };
 $('logout').onclick = $('logout2').onclick = async () => { const {error}=await sb.auth.signOut({scope:'local'}); if(error) toast('No se pudo cerrar la sesión. Inténtalo de nuevo.'); };
-$('lToReg').onclick = () => { $('login').classList.remove('on'); $('registro').classList.add('on'); $('rErr').hidden = true; $('rNombre').focus(); };
-$('rCancel').onclick = () => $('registro').classList.remove('on');
+$('lToReg').onclick = () => { showCredentialDialog('registro'); $('rErr').hidden = true; $('rNombre').focus(); };
+$('rCancel').onclick = () => hideCredentialDialog('registro');
 $('fReg').onsubmit = async e => {
   e.preventDefault();
   const err = t => { $('rErr').textContent = t; $('rErr').hidden = false; };
@@ -201,16 +217,16 @@ $('fReg').onsubmit = async e => {
   $('rBtn').disabled = true;
   const { data, error } = await sb.auth.signUp({ email: $('rEmail').value.trim(), password: $('rPass').value,
     options: { data: { nombre: $('rNombre').value.trim(), telefono: $('rTel').value.trim() }, emailRedirectTo: location.origin } });
-  $('rBtn').disabled = false; $('rPass').value = '';
+  $('rBtn').disabled = false; if (!$('rPass')) return; $('rPass').value = '';
   if (error) return err(/registered/i.test(error.message) ? 'Ese email ya tiene cuenta. Entra o recupera la contraseña.' : 'No se ha podido registrar: ' + error.message);
   e.target.reset();
   if (!data.session) { $('rErr').textContent = 'Revisa tu correo y pulsa el enlace para confirmar tu email.'; $('rErr').hidden = false; $('rErr').style.color = 'var(--fl)'; }
-  else $('registro').classList.remove('on');
+  else hideCredentialDialog('registro');
 };
 
 if (sb) {
   sb.auth.onAuthStateChange((ev, session) => {
-    if (ev === 'PASSWORD_RECOVERY') { authFlow='recovery'; $('newpass').classList.add('on'); return; }
+    if (ev === 'PASSWORD_RECOVERY') { authFlow='recovery'; showCredentialDialog('newpass'); return; }
     if (session?.user && (!me || me.id !== session.user.id)) setTimeout(() => entrar(session.user), 0);
     if (!session && (ev === 'SIGNED_OUT' || ev === 'INITIAL_SESSION')) salir();
   });
@@ -240,15 +256,14 @@ async function loadProfile(user,explicit) {
   me = { id: user.id, email: user.email, nombre: p?.nombre || user.email, admin: !!p?.is_admin, ok: !!(p?.aprobado || p?.is_admin) };
   $('navLogin').textContent = 'Mi panel';
   document.dispatchEvent(new CustomEvent('prx-profile', {detail:me.admin}));
-  if (authFlow === 'invite' || authFlow === 'recovery') { $('newpass').classList.add('on'); return; }
+  if (authFlow === 'invite' || authFlow === 'recovery') { showCredentialDialog('newpass'); return; }
   if (!$('privado').classList.contains('on') && (explicit || !location.hash || location.hash === '#panel' || location.hash === '#inicio' || authFlow)) await showPriv();
 }
 function salir() {
   profileUser = profileTask = null;
   document.dispatchEvent(new CustomEvent('prx-profile', {detail:false}));
   if (location.hash === '#panel') history.replaceState(null,'',location.pathname + location.search);
-  restoreLogin();
-  $('fLogin').reset(); $('keepLogin').checked=remembered;
+  loginForm.reset(); loginForm.querySelector('#keepLogin').checked=remembered;
   me = null; jobs = []; $('privado').classList.remove('on'); $('publico').style.display = ''; $('navLogin').textContent = 'Miembros';
 }
 async function showPriv() {
