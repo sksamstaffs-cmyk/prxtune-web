@@ -18,20 +18,25 @@ $('fLogin').onsubmit = async e => {
   $('lErr').hidden = true;
   let response;
   try {
-    response = await sb.auth.signInWithPassword({ email: $('lEmail').value.trim(), password: $('lPass').value });
+    response = await sb.auth.signInWithPassword({ email: $('username').value.trim(), password: $('current-password').value });
   } catch {
     response = { error: { status: 0 } };
   } finally {
     $('lBtn').disabled = false;
   }
   const { error, data } = response;
-  if (error) { $('lPass').value = ''; $('lErr').textContent = error.status === 400 ? 'Email o contraseña incorrectos o correo sin confirmar.' : 'No se ha podido iniciar sesión. Inténtalo de nuevo.'; $('lErr').hidden = false; return; }
+  if (error) { $('current-password').value = ''; $('lErr').textContent = error.status === 400 ? 'Email o contraseña incorrectos o correo sin confirmar.' : 'No se ha podido iniciar sesión. Inténtalo de nuevo.'; $('lErr').hidden = false; return; }
+  // Indicar el fin del acceso solo después de que Supabase confirme la sesión.
+  const notice = document.createElement('p');
+  notice.setAttribute('role','status');
+  notice.textContent = 'Sesión iniciada. Abriendo tu panel…';
+  $('fLogin').closest('section').replaceChildren(notice);
   location.replace(location.protocol==='file:'?'index.html#panel':'/#panel');
 };
 $('lForgot').onclick = async () => {
-  const email = $('lEmail').value.trim();
+  const email = $('username').value.trim();
   $('lErr').classList.remove('sent');
-  if (!sb || !email || !$('lEmail').checkValidity()) { $('lErr').textContent = 'Escribe tu email y vuelve a pulsar.'; $('lErr').hidden = false; return; }
+  if (!sb || !email || !$('username').checkValidity()) { $('lErr').textContent = 'Escribe tu email y vuelve a pulsar.'; $('lErr').hidden = false; return; }
   $('lForgot').disabled = true;
   try {
     const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo:location.origin+'/'});

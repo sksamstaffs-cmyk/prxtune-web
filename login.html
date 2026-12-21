@@ -28,19 +28,19 @@ button{cursor:pointer;background:none;border:0;padding:0}
 </style></head>
 <body><main><a href="./"><img src="logo.png" alt="PRX Tune"></a>
 <section>
-<form id="fLogin" name="login" method="post" autocomplete="on" onsubmit="return false">
+<form id="fLogin" name="login" method="post" autocomplete="on" action="login.html" onsubmit="return false">
 <h1>Iniciar sesión</h1>
-<label for="lEmail">Correo electrónico<input id="lEmail" name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
-<label for="lPass">Contraseña<input id="lPass" name="password" type="password" autocomplete="current-password" required></label>
+<label for="username">Correo electrónico<input id="username" name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+<label for="current-password">Contraseña<input id="current-password" name="password" enterkeyhint="go" type="password" autocomplete="current-password" required></label>
 <label class="keep"><input type="checkbox" id="keepLogin"> Mantener sesión iniciada</label>
 <p id="lErr" role="status" hidden></p>
-<button type="submit" id="lBtn">Entrar</button>
+<button type="submit" id="lBtn">Iniciar sesión</button>
 </form>
 <button type="button" id="lForgot">¿Has olvidado tu contraseña?</button>
 </section>
-<footer><a href="./">← Volver a PRX</a><a href="index.html#alta" id="lToReg">Crear cuenta</a></footer>
+<footer><a href="./">← Volver a PRX</a><a href="index.html#alta" id="lToReg">Solicitar acceso</a></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="session.js"></script>
-<script src="login.js"></script></body></html>
+<script src="login.js?v=4"></script></body></html>
