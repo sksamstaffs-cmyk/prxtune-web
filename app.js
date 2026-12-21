@@ -110,7 +110,15 @@ const fin = h => String(+h.slice(0, 2) + 1).padStart(2, '0') + ':00';
 const now = new Date();
 let me = null, jobs = [], perfiles = {}, ocupados = [], view = new Date(now.getFullYear(), now.getMonth(), 1), selDay = ymd(now);
 
-const openLogin = () => { $('login').classList.add('on'); $('lErr').hidden = true; $('lEmail').focus(); };
+const loginForm = $('fLogin');
+function restoreLogin() {
+  if (!loginForm.isConnected) {
+    loginForm.reset();
+    $('login').append(loginForm);
+    $('keepLogin').checked = remembered;
+  }
+}
+const openLogin = () => { restoreLogin(); $('login').classList.add('on'); $('lErr').hidden = true; $('lEmail').focus(); };
 $('navLogin').onclick = () => me ? showPriv() : openLogin();
 $('lCancel').onclick = () => $('login').classList.remove('on');
 $('fLogin').onsubmit = async e => {
@@ -132,10 +140,12 @@ $('fLogin').onsubmit = async e => {
     response = { error: { status: 0 } };
   } finally {
     $('lBtn').disabled = false;
-    $('lPass').value = '';
   }
   const { error, data } = response;
-  if (error) { $('lErr').textContent = error.status === 400 ? 'Email o contraseña incorrectos o correo sin confirmar.' : 'No se ha podido iniciar sesión. Inténtalo de nuevo.'; $('lErr').hidden = false; return; }
+  if (error) { $('lPass').value = ''; $('lErr').textContent = error.status === 400 ? 'Email o contraseña incorrectos o correo sin confirmar.' : 'No se ha podido iniciar sesión. Inténtalo de nuevo.'; $('lErr').hidden = false; return; }
+  // Retirar el formulario completo antes de limpiar los campos permite detectar el acceso sin recargar.
+  loginForm.remove();
+  setTimeout(() => { if (!loginForm.isConnected) loginForm.reset(); }, 0);
   $('login').classList.remove('on');
   history.replaceState(null, '', location.pathname + location.search + '#panel');
   await entrar(data.user, true);
@@ -237,6 +247,7 @@ function salir() {
   profileUser = profileTask = null;
   document.dispatchEvent(new CustomEvent('prx-profile', {detail:false}));
   if (location.hash === '#panel') history.replaceState(null,'',location.pathname + location.search);
+  restoreLogin();
   $('fLogin').reset(); $('keepLogin').checked=remembered;
   me = null; jobs = []; $('privado').classList.remove('on'); $('publico').style.display = ''; $('navLogin').textContent = 'Miembros';
 }
