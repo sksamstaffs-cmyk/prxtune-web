@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iniciar sesión · PRX Tune</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,500;0,700;1,800;1,900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--fl:#e6ff00;--fl2:#c9e000;--bg:#0a0a0a;--p1:#141414;--p2:#1e1e1e;--line:#2c2c2c;--grey:#8b8b8b;--ink:#f2f2f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Saira,sans-serif;font-style:italic;font-weight:900;line-height:1.05;margin:0}
+a{color:var(--fl)}
+
+body{display:grid;place-items:center;min-height:100svh;padding:20px;background:radial-gradient(ellipse at top,#252628,transparent 70%),#080809}
+main{width:min(410px,100%)}img{display:block;width:135px;margin:0 auto 26px}
+section{padding:clamp(20px,6vw,32px);background:#151516;border:1px solid #363638;border-top:3px solid var(--fl);border-radius:8px}
+form,label{display:grid;gap:7px}form{gap:17px}h1{font-size:30px}
+input,button{font:inherit;color:inherit}input{width:100%;padding:12px;background:#202023;border:1px solid #49494c;border-radius:4px}
+.keep{display:flex;align-items:center}.keep input{width:18px;height:18px;accent-color:var(--fl)}
+button{cursor:pointer;background:none;border:0;padding:0}
+#lBtn{background:var(--fl);font:800 italic 18px Saira,sans-serif;color:black;padding:12px;border-radius:4px}
+#lForgot{margin-top:20px;color:#ddd;text-decoration:underline}footer{display:flex;justify-content:space-between;margin-top:24px}
+#lErr{color:#ff9797;margin:0}#lErr.sent{color:var(--fl)}
+</style></head>
+<body><main><a href="./"><img src="logo.png" alt="PRX Tune"></a>
+<section>
+<form id="fLogin" name="login" method="post" autocomplete="on" onsubmit="return false">
+<h1>Iniciar sesión</h1>
+<label for="lEmail">Correo electrónico<input id="lEmail" name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+<label for="lPass">Contraseña<input id="lPass" name="password" type="password" autocomplete="current-password" required></label>
+<label class="keep"><input type="checkbox" id="keepLogin"> Mantener sesión iniciada</label>
+<p id="lErr" role="status" hidden></p>
+<button type="submit" id="lBtn">Entrar</button>
+</form>
+<button type="button" id="lForgot">¿Has olvidado tu contraseña?</button>
+</section>
+<footer><a href="./">← Volver a PRX</a><a href="index.html#alta" id="lToReg">Crear cuenta</a></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="session.js"></script>
+<script src="login.js"></script></body></html>

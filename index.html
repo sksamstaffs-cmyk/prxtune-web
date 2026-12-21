@@ -172,21 +172,6 @@ footer{padding:24px 0;color:var(--grey);font-size:13px;border-top:1px solid var(
 .err{color:#ff6b6b;margin:0}
 .linkbtn{background:none;border:0;color:var(--grey);text-decoration:underline;cursor:pointer;padding:0;font-size:14px;justify-self:start}
 </style>
-<div id="login" class="modal" role="dialog" aria-modal="true" aria-labelledby="lgT">
-  <div class="loginCard">
-  <form id="fLogin" name="login" method="post" autocomplete="on">
-    <h2 id="lgT">Iniciar sesión</h2>
-    <input name="email" aria-label="Correo electrónico" id="lEmail" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" type="email" placeholder="Email" autocomplete="username" required>
-    <input name="password" aria-label="Contraseña actual" id="lPass" type="password" placeholder="Contraseña actual" autocomplete="current-password" required>
-    <div class="remember"><label><input id="keepLogin" type="checkbox"> Mantener sesión iniciada</label>
-    <small>Desmárcalo en equipos compartidos. La sesión durará solo en esta pestaña.</small></div>
-    <p id="lErr" role="status" class="err" hidden></p>
-    <div style="display:flex;gap:8px"><button class="btn" id="lBtn" type="submit">Entrar</button><button type="button" class="btn ghost" id="lCancel">Cancelar</button></div>
-  </form>
-    <button type="button" class="linkbtn" id="lForgot">Enviar enlace para recuperar la contraseña</button>
-    <button type="button" class="linkbtn" id="lToReg" style="color:var(--fl)">¿No tienes cuenta? Regístrate</button>
-  </div>
-</div>
 <div id="registro" class="modal" role="dialog" aria-modal="true" aria-labelledby="rgT">
   <form id="fReg">
     <h2 id="rgT">Crear cuenta</h2>
@@ -341,7 +326,8 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 <script src="cars.js"></script>
 <script src="edc15dtc.js"></script>
 <script src="astra.js"></script>
-<script src="app.js"></script>
+<script src="session.js"></script>
+<script src="app.js?v=login3"></script>
 <script src="extra.js"></script>
 <script src="provinces.js"></script>
 <script src="map.js"></script>

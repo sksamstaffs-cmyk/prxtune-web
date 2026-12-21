@@ -52,33 +52,7 @@ function render() {
 render();
 
 /* =================== SUPABASE =================== */
-const CFG = window.PRX_CONFIG || {};
-const configured = CFG.url && !/PEGAR/.test(CFG.url) && CFG.anonKey && !/PEGAR/.test(CFG.anonKey);
 if (!configured) $('cfgWarn').style.display = 'block';
-let authFlow = (/type=(invite|recovery|signup)/.exec(location.hash) || [])[1];
-// El SDK gestiona la sesión y su renovación. Nunca almacenamos el campo de contraseña.
-let remembered = true;
-try { remembered = sessionStorage.getItem('prx-tab') !== '1' && localStorage.getItem('prx-remember') !== 'no'; } catch { remembered = false; }
-$('keepLogin').checked = remembered;
-const temporary = new Map();
-const authStorage = {
-  getItem(key) {
-    try { return (remembered ? localStorage : sessionStorage).getItem(key); }
-    catch { return temporary.get(key) || null; }
-  },
-  setItem(key,value) {
-    try { (remembered ? localStorage : sessionStorage).setItem(key,value); }
-    catch { temporary.set(key,value); }
-  },
-  removeItem(key) {
-    temporary.delete(key);
-    try { (remembered ? localStorage : sessionStorage).removeItem(key); } catch {}
-  }
-};
-const sb = window.prxClient = configured ? supabase.createClient(CFG.url, CFG.anonKey, {
-  auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:authStorage}
-}) : null;
-
 // Formulario de contacto → tabla solicitudes
 $('fContacto').onsubmit = async e => {
   e.preventDefault();
@@ -118,67 +92,13 @@ function hideCredentialDialog(id) {
 function showCredentialDialog(id) {
   if ($(id).classList.contains('on')) return;
   hideCredentialDialog(id === 'registro' ? 'newpass' : 'registro');
-  $('login').classList.remove('on');
-  loginForm.reset();
-  loginForm.remove();
+
   const template = $(id).querySelector('template');
   template.after(template.content.cloneNode(true));
   $(id).classList.add('on');
 }
-const loginForm = $('fLogin');
-function restoreLogin() {
-  if (!loginForm.isConnected) {
-    loginForm.reset();
-    $('login').querySelector('.loginCard').prepend(loginForm);
-    $('keepLogin').checked = remembered;
-  }
-}
-const openLogin = () => { hideCredentialDialog('registro'); hideCredentialDialog('newpass'); restoreLogin(); $('login').classList.add('on'); $('lErr').hidden = true; $('lEmail').focus(); };
+const openLogin = () => location.assign('login.html');
 $('navLogin').onclick = () => me ? showPriv() : openLogin();
-$('lCancel').onclick = () => $('login').classList.remove('on');
-$('fLogin').onsubmit = async e => {
-  e.preventDefault();
-  if (!sb) { $('lErr').textContent = 'El acceso aún no está configurado.'; $('lErr').hidden = false; return; }
-  remembered = $('keepLogin').checked;
-  try {
-    localStorage.setItem('prx-remember', remembered ? 'yes' : 'no');
-    if (remembered) sessionStorage.removeItem('prx-tab');
-    else sessionStorage.setItem('prx-tab','1');
-  } catch {}
-  $('lErr').classList.remove('sent');
-  $('lBtn').disabled = true;
-  $('lErr').hidden = true;
-  let response;
-  try {
-    response = await sb.auth.signInWithPassword({ email: $('lEmail').value.trim(), password: $('lPass').value });
-  } catch {
-    response = { error: { status: 0 } };
-  } finally {
-    $('lBtn').disabled = false;
-  }
-  const { error, data } = response;
-  if (error) { $('lPass').value = ''; $('lErr').textContent = error.status === 400 ? 'Email o contraseña incorrectos o correo sin confirmar.' : 'No se ha podido iniciar sesión. Inténtalo de nuevo.'; $('lErr').hidden = false; return; }
-  // Retirar el formulario completo antes de limpiar los campos permite detectar el acceso sin recargar.
-  loginForm.remove();
-  setTimeout(() => { if (!loginForm.isConnected) loginForm.reset(); }, 0);
-  $('login').classList.remove('on');
-  history.replaceState(null, '', location.pathname + location.search + '#panel');
-  await entrar(data.user, true);
-};
-$('lForgot').onclick = async () => {
-  const email = $('lEmail').value.trim();
-  $('lErr').classList.remove('sent');
-  if (!email || !$('lEmail').checkValidity()) { $('lErr').textContent = 'Escribe tu email y vuelve a pulsar.'; $('lErr').hidden = false; return; }
-  $('lForgot').disabled = true;
-  try {
-    const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo:location.origin+'/'});
-    if (error) throw error;
-    $('lErr').textContent = 'Si existe una cuenta con ese correo, recibirás un enlace. Revisa también la carpeta de spam.';
-    $('lErr').classList.add('sent');
-  } catch {
-    $('lErr').textContent = 'No se pudo enviar el enlace. Espera un minuto y vuelve a intentarlo.';
-  } finally { $('lForgot').disabled=false; $('lErr').hidden=false; }
-};
 document.addEventListener('click',e=>{
   if(e.target.id!=='changePassword' || !me) return;
   $('npErr').hidden=true;
@@ -208,7 +128,11 @@ $('fNewPass').onsubmit = async e => {
   else if (!$('privado').classList.contains('on')) await showPriv();
 };
 $('logout').onclick = $('logout2').onclick = async () => { const {error}=await sb.auth.signOut({scope:'local'}); if(error) toast('No se pudo cerrar la sesión. Inténtalo de nuevo.'); };
-$('lToReg').onclick = () => { showCredentialDialog('registro'); $('rErr').hidden = true; $('rNombre').focus(); };
+if(location.hash==='#alta'){
+  history.replaceState(null,'',location.pathname+location.search);
+  showCredentialDialog('registro');
+  $('rNombre').focus();
+}
 $('rCancel').onclick = () => hideCredentialDialog('registro');
 $('fReg').onsubmit = async e => {
   e.preventDefault();
@@ -248,9 +172,7 @@ async function loadProfile(user,explicit) {
   const { data: p, error } = await sb.from('profiles').select('*').eq('id', user.id).single();
   if (profileUser !== user.id) return;
   if (error || !p) {
-    openLogin();
-    $('lErr').hidden = false;
-    $('lErr').textContent = 'No se ha podido cargar tu perfil. Vuelve a intentarlo.';
+    if (location.hash==='#panel' || explicit) location.replace('login.html#perfil');
     return;
   }
   me = { id: user.id, email: user.email, nombre: p?.nombre || user.email, admin: !!p?.is_admin, ok: !!(p?.aprobado || p?.is_admin) };
@@ -263,7 +185,7 @@ function salir() {
   profileUser = profileTask = null;
   document.dispatchEvent(new CustomEvent('prx-profile', {detail:false}));
   if (location.hash === '#panel') history.replaceState(null,'',location.pathname + location.search);
-  loginForm.reset(); loginForm.querySelector('#keepLogin').checked=remembered;
+
   me = null; jobs = []; $('privado').classList.remove('on'); $('publico').style.display = ''; $('navLogin').textContent = 'Miembros';
 }
 async function showPriv() {
