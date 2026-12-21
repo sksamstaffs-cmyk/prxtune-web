@@ -117,7 +117,7 @@
   });
   const menu = document.querySelector('#panelOk .shortcuts');
   menu.replaceChildren();
-  const sections = {agenda:'Agenda',archivo:'Archivo',toolsPanel:'Herramientas',cuentaBox:'Mi cuenta',miembrosBox:'Miembros',adminBox:'Consultas',catAdmin:'Catálogo',distAdmin:'Distribuidores',colabAdmin:'Talleres',webAdmin:'Web'};
+  const sections = {agenda:'Agenda',archivo:'Archivo',toolsPanel:'Herramientas',cuentaBox:'Mi cuenta',miembrosBox:'Miembros',adminBox:'Consultas',catAdmin:'Catálogo',distAdmin:'Distribuidores',colabAdmin:'Talleres',newsAdmin:'Noticias',webAdmin:'Web'};
   const controls = [];
   function openSection(id,scroll=true) {
     for (const button of controls) {

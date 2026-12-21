@@ -176,3 +176,18 @@ header img{max-width:28vw;height:auto}
 #spainMap g:focus-visible{outline:none;stroke:white;stroke-width:2}
 .quickSearch label{display:block;color:#ccc;margin-bottom:7px;font-size:15px}
 .matchCount{padding:4px 10px 9px;color:var(--fl);font-size:14px}
+#noticias{padding-block:52px 14px}
+#noticias h2{font-size:clamp(28px,4vw,42px);margin:8px 0 22px}
+#newsFeed{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+#newsFeed article,#newsPreview article{padding:26px;border-radius:8px;border:1px solid #343438;background:linear-gradient(120deg,#1d1e20,#101112);overflow-wrap:anywhere}
+#newsFeed article:only-child{padding-right:44%;background:linear-gradient(90deg,#18191b 0% 54%,transparent 90%),url(paddock.jpg) right 65% / 49% auto no-repeat}
+#newsFeed small,#newsPreview small{color:var(--fl);font:700 13px Saira,sans-serif;letter-spacing:1px;text-transform:uppercase}
+#newsFeed h3,#newsPreview h3{margin-top:12px;font-size:clamp(22px,2.4vw,30px)}
+#newsFeed p,#newsPreview p{white-space:pre-line;color:#ddd}
+#newsFeed a,#newsPreview a{display:block;margin-top:12px;font-weight:600}
+#newsList{display:grid;gap:4px;max-height:250px;overflow:auto;margin-bottom:20px}
+#newsList button{text-align:left;overflow-wrap:anywhere}
+#newsForm textarea{width:100%;font:inherit;background:#0d0e0e;color:white;padding:12px;border:1px solid #444;border-radius:5px;resize:vertical}
+#newsForm button{margin:5px}
+#newsStatus{color:var(--fl)}
+@media(max-width:700px){#newsFeed article:only-child{padding:22px;background:#171819}#newsForm{grid-template-columns:1fr}}

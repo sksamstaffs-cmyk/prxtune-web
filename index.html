@@ -44,6 +44,7 @@ nav a:hover{color:var(--fl)}
   <nav id="mainNav">
     <a href="#proyectos">Busca tu coche</a>
     <a href="#servicios" class="hide">Servicios</a>
+    <a href="#noticias">Noticias</a>
     <a href="#contacto" class="hide">Contacto</a>
     <button class="btn" id="navLogin">Miembros</button>
   </nav>
@@ -110,6 +111,11 @@ nav a:hover{color:var(--fl)}
 .svc h3{font-size:22px;color:var(--fl);margin-bottom:6px}
 .svc p{margin:0;color:#c8c8c8;font-size:15px}
 </style>
+<section id="noticias" class="wrap">
+  <div class="eyebrow">Actualidad PRX</div>
+  <h2>Noticias</h2>
+  <div id="newsFeed" aria-live="polite">Cargando noticias…</div>
+</section>
 <section id="fotos" class="wrap">
   <div class="eyebrow">Galería PRX</div>
   <h2>De la calle a la pista</h2>
@@ -142,16 +148,17 @@ footer{padding:24px 0;color:var(--grey);font-size:13px;border-top:1px solid var(
   <div>
     <h2>Pide presupuesto</h2>
     <p style="color:#c8c8c8">Cuéntanos el coche y lo que buscas. Te respondemos con precio y plazo.</p>
+    <p><a href="mailto:info@prxtune.com">info@prxtune.com</a></p>
     <p class="note">Las modificaciones de potencia en vehículos de vía pública requieren homologación en ITV. Reprogramaciones destinadas a uso en competición. No vendemos mapas ni archivos sueltos.</p>
   </div>
   <form id="fContacto">
-    <input id="cNombre" placeholder="Nombre" required>
-    <input id="cEmail" type="email" placeholder="Email" required>
-    <input id="cTel" type="tel" placeholder="Teléfono">
-    <input id="cCoche" placeholder="Coche, motor y matrícula">
-    <textarea id="cMsj" rows="3" placeholder="¿Qué buscas?" style="background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:inherit"></textarea>
+    <input id="cNombre" maxlength="120" placeholder="Nombre" required>
+    <input id="cEmail" maxlength="200" type="email" placeholder="Email" required>
+    <input id="cTel" maxlength="40" type="tel" placeholder="Teléfono">
+    <input id="cCoche" maxlength="300" placeholder="Coche, motor y matrícula">
+    <textarea id="cMsj" maxlength="2000" rows="3" placeholder="¿Qué buscas?" style="background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:inherit"></textarea>
     <button class="btn" id="cBtn">Enviar</button>
-    <p class="note" id="cMsg" hidden></p>
+    <p class="note" id="cMsg" role="status" hidden></p>
   </form>
 </div></section>
 </div>
@@ -385,6 +392,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 })();
 </script>
 <script src="directory.js"></script>
+<script src="news.js"></script>
 <script src="navigation.js"></script>
 <script async src="espana.js"></script>
 </body>

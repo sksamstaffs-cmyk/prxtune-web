@@ -84,11 +84,17 @@ $('fContacto').onsubmit = async e => {
   e.preventDefault();
   const m = $('cMsg'); m.hidden = false;
   if (!sb) { m.textContent = 'El formulario aún no está conectado.'; return; }
+  if (!$('cNombre').value.trim()) {m.textContent='Escribe tu nombre.';return;}
   $('cBtn').disabled = true;
-  const { error } = await sb.from('solicitudes').insert({ nombre: $('cNombre').value.trim(), email: $('cEmail').value.trim(), telefono: $('cTel').value.trim() || null, coche: $('cCoche').value.trim() || null, mensaje: $('cMsj').value.trim() || null });
-  $('cBtn').disabled = false;
-  if (error) { m.textContent = 'No se ha podido enviar. Inténtalo de nuevo.'; return; }
-  e.target.reset(); m.textContent = '¡Recibido! Te contestamos lo antes posible.';
+  m.textContent='Guardando tu solicitud…';
+  try {
+    const { error } = await sb.from('solicitudes').insert({ nombre: $('cNombre').value.trim(), email: $('cEmail').value.trim(), telefono: $('cTel').value.trim() || null, coche: $('cCoche').value.trim() || null, mensaje: $('cMsj').value.trim() || null });
+    if(error) throw error;
+    $('fContacto').reset();
+    m.textContent='Solicitud guardada en PRX Tune. Te responderemos al correo o teléfono indicado.';
+  } catch {
+    m.textContent='No hemos podido confirmar la solicitud. Puedes escribirnos a info@prxtune.com.';
+  } finally { $('cBtn').disabled = false; }
 };
 
 /* =================== ÁREA DE MIEMBROS =================== */
