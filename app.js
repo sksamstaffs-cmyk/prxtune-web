@@ -88,8 +88,14 @@ $('fContacto').onsubmit = async e => {
   $('cBtn').disabled = true;
   m.textContent='Guardando tu solicitud…';
   try {
-    const { error } = await sb.from('solicitudes').insert({ nombre: $('cNombre').value.trim(), email: $('cEmail').value.trim(), telefono: $('cTel').value.trim() || null, coche: $('cCoche').value.trim() || null, mensaje: $('cMsj').value.trim() || null });
-    if(error) throw error;
+    const payload = { nombre: $('cNombre').value.trim(), email: $('cEmail').value.trim(), telefono: $('cTel').value.trim() || null, coche: $('cCoche').value.trim() || null, mensaje: $('cMsj').value.trim() || null };
+    const response=location.protocol==='file:'?null:await fetch('/api/contacto',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+    });
+    if(!response || [404,405].includes(response.status)){
+      const {error}=await sb.from('solicitudes').insert(payload);
+      if(error) throw error;
+    }else if(!response.ok || !(await response.json()).saved) throw Error('Solicitud sin confirmar');
     $('fContacto').reset();
     m.textContent='Solicitud guardada en PRX Tune. Te responderemos al correo o teléfono indicado.';
   } catch {

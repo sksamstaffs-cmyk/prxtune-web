@@ -191,3 +191,17 @@ header img{max-width:28vw;height:auto}
 #newsForm button{margin:5px}
 #newsStatus{color:var(--fl)}
 @media(max-width:700px){#newsFeed article:only-child{padding:22px;background:#171819}#newsForm{grid-template-columns:1fr}}
+#newsFeed article.ecuFeature,#newsPreview article.ecuFeature{position:relative;isolation:isolate;grid-column:1/-1;background:#080909;overflow:hidden;padding:clamp(25px,4vw,54px) 50% clamp(25px,4vw,54px) 4%;min-height:360px;order:-1}
+.ecuFeature img{position:absolute;inset:0 0 0 auto;width:72%;height:100%;object-fit:cover;object-position:77% center;z-index:-2}
+.ecuFeature:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#090a0b 29%,#090a0be8 43%,transparent 68%)}
+#newsFeed .ecuFeature h3,#newsPreview .ecuFeature h3{font-size:clamp(30px,3.8vw,54px);letter-spacing:-.03em;line-height:1;text-transform:uppercase;margin-top:18px}
+.ecuFeature h3 span{color:var(--fl);display:block}
+#newsFeed .ecuFeature a,#newsPreview .ecuFeature a{display:inline-block;margin:10px 0 0 5px;text-decoration:none}
+#newsFeed .ecuFeature p,#newsPreview .ecuFeature p{font-size:17px}
+#newsFeed .ecuFeature+article:last-child{grid-column:1/-1}
+@media(max-width:780px){
+#newsFeed article.ecuFeature,#newsPreview article.ecuFeature{padding:47vw 20px 26px}
+.ecuFeature img{width:100%;height:54vw;object-position:right center}
+.ecuFeature:before{background:linear-gradient(0deg,#090a0b 0%,transparent 45%);height:55vw}
+#newsFeed .ecuFeature a,#newsPreview .ecuFeature a{font-size:14px;padding-inline:12px}
+}

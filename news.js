@@ -40,6 +40,20 @@
     }
     const link=text('a',item.categoria==='Red PRX'?'Ver distribuidores →':'Consultar con PRX →');
     link.href=item.categoria==='Red PRX'?'#distribuidores':'#contacto';
+    if (/EDC16/i.test(item.titulo) && /multimapa/i.test(item.titulo)) {
+      card.className='ecuFeature';
+      const title=card.querySelector('h3');
+      const parts=item.titulo.split(/(EDC16(?: VAG)?)/i);
+      title.replaceChildren(parts[0],text('span',parts[1]),parts[2]);
+      link.textContent='Consultar compatibilidad ↗';
+      link.className='btn';
+      link.onclick=e=>{
+        if(card.closest('#newsPreview')) {e.preventDefault();return;}
+        if(!$('cMsj').value.trim()) $('cMsj').value='Quiero saber si mi coche admite multimapa EDC16 VAG. Referencia de la centralita: ';
+        setTimeout(()=>$('cCoche').focus({preventScroll:true}),80);
+      };
+      card.prepend(Object.assign(document.createElement('img'),{src:'edc16.jpg',alt:'Ilustración de una centralita de motor',loading:'lazy'}));
+    }
     card.append(link);
     return card;
   }
@@ -63,7 +77,13 @@
     const feed=$('newsFeed'), list=$('newsList');
     list.replaceChildren();
     if(error){feed.textContent='No se han podido cargar las noticias.';return;}
-    feed.replaceChildren(...data.filter(n=>n.publicada).map(article));
+    const published=data.filter(n=>n.publicada);
+    if(!published.some(n=>/EDC16/i.test(n.titulo)&&/multimapa/i.test(n.titulo))){
+      published.push({titulo:'Multimapa para EDC16 VAG',categoria:'Desarrollo',fecha:'2026-12-20',
+        contenido:'Una centralita, varias formas de entregar la potencia. El multimapa permite elegir entre distintas calibraciones en un mismo coche.\n\nLa compatibilidad depende de la referencia y el software de tu EDC16. Envíanos el modelo, año y código de motor para revisar tu caso.'});
+      published.sort((a,b)=>b.fecha.localeCompare(a.fecha));
+    }
+    feed.replaceChildren(...published.map(article));
     if(!feed.childElementCount) feed.textContent='Aún no hay noticias publicadas.';
     if(!admin)return;
     for(const n of data){
