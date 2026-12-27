@@ -26,22 +26,38 @@
   const fuels={G:'Gasolina',B:'Gasolina',N:'Gasolina',D:'Diésel',C:'Híbrido gasolina',F:'Híbrido diésel',GyE:'Híbrido gasolina',DyE:'Híbrido diésel',Elc:'Eléctrico',PHEV:'Híbrido enchufable',S:'Gasolina GLP',M:'Bioetanol',H:'Hidrógeno',SyE:'Híbrido GLP'};
   window.prxFuel=code=>fuels[code]||code;
   const norm = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
-  let index=[];
+  const brand = byId('vehicleBrand');
+  brand.onchange = () => {
+    if(window.prxChosen) input.value='';
+    input.oninput();
+  };
+  let index=[], makes=new Map();
   function label(r){
     if(r.length===7) return r[0]+' '+r[1]+' · '+r[4]+' CV · '+window.prxFuel(r[6])+' · '+r[2]+(r[3]?'–'+r[3]:' en adelante');
     return r.slice(0,4).join(' · ');
   }
   function refresh(){
-    const seen=new Set(), brands=new Set();
+    const seen=new Set(), brands=new Map();
     const rows=[...window.PRX_CARS,...(window.prxSpain||[]),...(window.PRX_REFERENCES||[])];
     index=[];
     for(const row of rows){
       const key=norm(label(row));
       if(seen.has(key))continue;
       seen.add(key);
-      brands.add(row[0]);
-      index.push({row,key:key+norm(window.prxFuel(row[6]))+(row[0]==='Volkswagen'?'vw':'')});
+      const make=norm(row[0]);
+      brands.set(make,row[0]);
+      const fields=[make,norm(row[1]),norm(window.prxFuel(row[6])),row[4]+'cv'];
+      if(row.length!==7) fields.push(norm(row[2]),norm(row[3]));
+      if(row[7]) fields.push(norm(row[7]));
+      if(row.length===7 || row.length===11) fields.push(String(row.length===7?row[5]:row[10]));
+      index.push({row,make,fields});
     }
+    makes=brands;
+    const selected=brand.value;
+    brand.replaceChildren(new Option('Todas las marcas',''));
+    for(const [id,name] of [...brands].sort((a,b)=>a[1].localeCompare(b[1],'es')))
+      brand.add(new Option(name,id));
+    if(brands.has(selected)) brand.value=selected;
     total.textContent=index.length.toLocaleString('es-ES')+' fichas · '+brands.size+' marcas';
     if (!matches.hidden) input.oninput();
   }
@@ -49,22 +65,29 @@
 
   input.oninput = () => {
     window.prxChoose(null);
-    const words=input.value.split(/\s+/).map(norm).filter(Boolean);
+    const words=input.value.toLowerCase().replace(/(\d+)\s*(cv|hp)\b/g,'$1cv')
+      .split(/[\s,;]+/).map(norm).filter(Boolean).map(w=>w==='vw'?'volkswagen':w);
     const year=words.find((w,i)=>/^(19[7-9]\d|20[012]\d)$/.test(w) &&
       !(w==='2008' && (i===0 || words[i-1]==='peugeot')));
     const terms=words.filter(w=>w!==year);
     const peugeotModel=terms.find(w=>['2008','208','308','3008','5008'].includes(w) && (terms[0]==='peugeot'||terms[0]===w));
     matches.replaceChildren();
-    matches.hidden=!words.length;
+    matches.hidden=!words.length && !brand.value;
     if(matches.hidden)return;
-    const found=index.filter(({row,key})=>{
+    const found=index.filter(({row,make,fields})=>{
+      if(brand.value && brand.value!==make) return false;
       if(peugeotModel && (row[0]!=='Peugeot' || !norm(row[1]).replace(/^e/,'').startsWith(peugeotModel))) return false;
       if(year){
-        if(row.length===11)return false;
+        if(row.length===11){ if(+row[8]!==+year)return false; } else {
         const dates=row.length===7?[row[2],row[3]]:row[2].match(/(?:19|20)\d{2}/g);
-        if(!dates || +year<+dates[0] || +year>+(dates[1]||2025))return false;
+        if(!dates || +year<+dates[0] || +year>+(dates[1]||new Date().getFullYear()))return false;
+        }
       }
-      return terms.every(w=>key.includes(w));
+      return terms.every(w=>{
+        if(makes.has(w)) return make===w;
+        if(/^\d+cv$/.test(w)) return w===row[4]+'cv';
+        return fields.some(field=>field.includes(w));
+      });
     }).map(entry=>entry.row);
     if(found.length) {
       const summary=document.createElement('div');

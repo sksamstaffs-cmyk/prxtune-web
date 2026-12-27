@@ -74,8 +74,10 @@ nav a:hover{color:var(--fl)}
   <div class="finder" id="proyectos">
     <h2>Busca tu coche</h2>
     <div class="quickSearch">
+      <label for="vehicleBrand">Filtrar por marca</label>
+      <select id="vehicleBrand" style="width:100%;margin-bottom:12px"><option value="">Todas las marcas</option></select>
       <label for="quick">Marca, modelo, año, potencia o código de motor</label>
-      <input id="quick" type="search" aria-controls="matches" autocomplete="off" placeholder="Ej. León 1.9 TDI 2007, Golf 150, BMW 320d">
+      <input id="quick" type="search" aria-controls="matches" autocomplete="off" placeholder="Ej. SEAT, Golf, 150 CV o BMW 320d diésel">
       <div id="matches" hidden></div>
     </div>
     <div id="result" style="margin-top:18px"></div>
@@ -326,15 +328,15 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 <script src="cars.js"></script>
 <script src="edc15dtc.js"></script>
 <script src="astra.js"></script>
-<script src="session.js"></script>
-<script src="app.js?v=ficha4"></script>
+<script src="session.js?v=consulta5"></script>
+<script src="app.js?v=consulta5"></script>
 <script src="extra.js"></script>
 <script src="provinces.js"></script>
 <script src="map.js"></script>
 <script src="extra2.js"></script>
 <script src="extra3.js"></script>
 <script src="extra4.js"></script>
-<script src="extra5.js?v=ficha4"></script>
+<script src="extra5.js?v=consulta5"></script>
 <script>
 (() => {
   const menu = document.getElementById('menuToggle');
@@ -386,7 +388,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 </script>
 <script src="directory.js"></script>
 <script src="news.js"></script>
-<script src="navigation.js?v=ficha4"></script>
+<script src="navigation.js?v=consulta5"></script>
 <script async src="espana.js"></script>
 </body>
 </html>

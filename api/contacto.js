@@ -24,13 +24,17 @@ module.exports=async function contacto(req,res){
       const mail=await fetch('https://api.resend.com/emails',{
         method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},
         body:JSON.stringify({from:'PRX Tune <noreply@prxtune.com>',to:['info@prxtune.com'],
-          subject:'Nueva solicitud de presupuesto en PRX Tune',
-          text:'Hay una nueva solicitud de presupuesto. Entra en Consultas del panel BOSS para ver los datos y responder.\n\nhttps://www.prxtune.com/#panel'}),
+          reply_to:data.email,subject:'Nueva solicitud de presupuesto en PRX Tune',
+          text:['Nueva solicitud de presupuesto','Nombre: '+data.nombre,'Correo: '+data.email,
+            'Teléfono: '+(data.telefono||'Sin indicar'),'Vehículo: '+(data.coche||'Sin indicar'),
+            '',data.mensaje||'Sin mensaje','','https://www.prxtune.com/#panel'].join('\n')}),
         signal:AbortSignal.timeout(4000)
       });
-      notified=mail.ok;
-    }catch{}
-  }
-  if(!notified) console.warn('Consulta guardada sin aviso de correo');
+      const result=await mail.json().catch(()=>null);
+      notified=mail.ok && !!result?.id;
+      if(notified) console.info('Resend aceptó el aviso',result.id);
+      else console.error('Resend rechazó el aviso',mail.status,result?.name);
+    }catch(error){console.error('Error de conexión con Resend',error.name);}
+  }else console.error('Falta RESEND_API_KEY');
   return res.status(200).json({saved:true,notified});
 };

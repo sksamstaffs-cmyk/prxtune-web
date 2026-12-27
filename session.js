@@ -21,7 +21,7 @@ const authStorage = {
     try { (remembered ? localStorage : sessionStorage).removeItem(key); } catch {}
   }
 };
-const sb = window.prxClient = configured ? supabase.createClient(CFG.url, CFG.anonKey, {
+const sb = window.prxClient = configured && window.supabase ? window.supabase.createClient(CFG.url, CFG.anonKey, {
   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:authStorage}
 }) : null;
 

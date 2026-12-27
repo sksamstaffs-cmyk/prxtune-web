@@ -66,7 +66,7 @@ if (!configured) $('cfgWarn').style.display = 'block';
 $('fContacto').onsubmit = async e => {
   e.preventDefault();
   const m = $('cMsg'); m.hidden = false;
-  if (!sb) { m.textContent = 'El formulario aún no está conectado.'; return; }
+  if ($('cBtn').disabled) return;
   if (!$('cNombre').value.trim()) {m.textContent='Escribe tu nombre.';return;}
   $('cBtn').disabled = true;
   m.textContent='Guardando tu solicitud…';
@@ -75,12 +75,18 @@ $('fContacto').onsubmit = async e => {
     const response=location.protocol==='file:'?null:await fetch('/api/contacto',{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
     });
+    let notified=false;
     if(!response || [404,405].includes(response.status)){
       const {error}=await sb.from('solicitudes').insert(payload);
       if(error) throw error;
-    }else if(!response.ok || !(await response.json()).saved) throw Error('Solicitud sin confirmar');
+    }else{
+      const result=response.ok && await response.json();
+      if(!result.saved) throw Error('Solicitud sin confirmar');
+      notified=result.notified===true;
+    }
     $('fContacto').reset();
-    m.textContent='Solicitud guardada en PRX Tune. Te responderemos al correo o teléfono indicado.';
+    m.textContent=notified?'Solicitud guardada en PRX Tune. Te responderemos al correo o teléfono indicado.':
+      'Solicitud guardada en PRX Tune. No se pudo confirmar el aviso al equipo. Si te urge, escribe a info@prxtune.com.';
   } catch {
     m.textContent='No hemos podido confirmar la solicitud. Puedes escribirnos a info@prxtune.com.';
   } finally { $('cBtn').disabled = false; }
