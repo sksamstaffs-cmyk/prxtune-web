@@ -24,7 +24,7 @@ select,input{background:var(--p2);color:var(--ink);border:1px solid var(--line);
 pre,.scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="performance.css?v=modelos1">
+<link rel="stylesheet" href="performance.css?v=versiones1">
 </head>
 <body>
 <div id="cfgWarn">Falta configurar la conexión con Supabase (config.js).</div>
@@ -77,6 +77,14 @@ nav a:hover{color:var(--fl)}
       <div class="vehicleFilters">
         <label>Marca<select id="vehicleBrand"><option value="">Todas las marcas</option></select></label>
         <label>Modelo<select id="vehicleModel" disabled><option value="">Elige una marca</option></select></label>
+      </div>
+      <div id="versionFilters" hidden>
+        <div class="vehicleFilters versions">
+          <label>Generación<select id="vehicleGeneration"></select></label>
+          <label>Año<select id="vehicleYear"></select></label>
+          <label>Motor<select id="vehicleEngine"></select></label>
+        </div>
+        <p class="note">Puedes elegir el año o el motor aunque no sepas la generación. En las fichas ASTRA, el año corresponde a la homologación.</p>
       </div>
       <label for="quick">Busca por marca, modelo, motor, año o potencia</label>
       <input id="quick" type="search" aria-controls="matches" autocomplete="off" placeholder="Ej. SEAT, Golf, 150 CV o BMW 320d diésel">
@@ -390,7 +398,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 </script>
 <script src="directory.js"></script>
 <script src="news.js"></script>
-<script src="navigation.js?v=modelos2"></script>
+<script src="navigation.js?v=versiones1"></script>
 <script async src="espana.js"></script>
 </body>
 </html>

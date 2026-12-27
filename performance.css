@@ -218,3 +218,12 @@ header img{max-width:28vw;height:auto}
 #matches small{display:block;margin-top:5px;color:#ccc;font-size:14px}
 #matches button:hover,#matches button:focus-visible{border-color:var(--fl)}
 @media(max-width:520px){.vehicleFilters{grid-template-columns:1fr;gap:3px}#matches summary span{float:none;display:block;margin:4px 0 0 17px}}
+
+#versionFilters[hidden]{display:none}
+.vehicleFilters.versions{grid-template-columns:1fr .65fr 1.4fr}
+#versionFilters .note{margin:0 0 16px;font-size:14px;color:#bbb}
+@media(max-width:780px){
+  .vehicleFilters.versions{grid-template-columns:1.55fr 1fr}
+  .vehicleFilters.versions label:last-child{grid-column:1/-1}
+}
+@media(max-width:420px){.vehicleFilters.versions{grid-template-columns:1fr}}

@@ -53,12 +53,65 @@
       model.add(new Option(title,id));
     if(options.has(selected)) model.value=selected;
   }
-  brand.onchange=()=>{updateModels();input.value='';input.oninput();};
-  model.onchange=()=>{input.value='';input.oninput();};
+  const generation=byId('vehicleGeneration'), yearSelect=byId('vehicleYear'), motor=byId('vehicleEngine');
+  const unknown='Sin generación indicada';
+  const currentYear=new Date().getFullYear();
+  function years(row){
+    if(row.length===11) return [+row[8],+row[8]];
+    const dates=row.length===7?[row[2],row[3]]:row[2].match(/(?:19|20)\d{2}/g);
+    if(!dates) return [0,0];
+    return [+dates[0],+(dates[1]||currentYear)];
+  }
+  function version(row){
+    const [from,to]=years(row);
+    const gen=row.length===7 || row.length===11 ? unknown :
+      row[2].trim().replace(/^\((.*)\)$/,'$1').replace(/(\d{4})-\b(\d{4})/g,'$1–$2').replace(/(\d{4})-(?=\)|$)/,'desde $1') || unknown;
+    const cc=row.length===7?row[5]:row[10];
+    const engine=row.length===7 || row.length===11 ?
+      [cc>0?cc+' cm³':'',window.prxFuel(row[6]),row[4]+' CV'].filter(Boolean).join(' · ') :
+      row[3].trim()+' · '+window.prxFuel(row[6]);
+    return {gen,from,to,engine};
+  }
+  function fill(select,all,values,selected){
+    select.replaceChildren(new Option(all,''));
+    for(const value of values) select.add(new Option(value,value));
+    if(selected && values.includes(selected)) select.value=selected;
+  }
+  let candidates=[];
+  function updateVersions(keep=0){
+    byId('versionFilters').hidden=!model.value;
+    if(!model.value){candidates=[];return;}
+    const entries=index.filter(e=>e.make===brand.value && e.group===model.value);
+    for(const e of entries) e.spec ??= version(e.row);
+    const gens=[...new Set(entries.map(e=>e.spec.gen))].sort((a,b)=>
+      (a===unknown)-(b===unknown)||collator.compare(a,b));
+    fill(generation,'Todas las generaciones',gens,keep>=1 && generation.value);
+    const byGen=entries.filter(e=>!generation.value || e.spec.gen===generation.value);
+    const yearsAvailable=new Set();
+    for(const {spec} of byGen){
+      for(let y=spec.from;y>=1886 && y<=spec.to && y<=currentYear;y++) yearsAvailable.add(String(y));
+    }
+    fill(yearSelect,'Todos los años',[...yearsAvailable].sort().reverse(),keep>=2 && yearSelect.value);
+    const byYear=byGen.filter(({spec})=>!yearSelect.value ||
+      (spec.from<=+yearSelect.value && spec.to>=+yearSelect.value));
+    const engines=[...new Set(byYear.map(e=>e.spec.engine))].sort(collator.compare);
+    fill(motor,'Todos los motores',engines,keep>=3 && motor.value);
+    candidates=byYear.filter(e=>!motor.value || e.spec.engine===motor.value);
+  }
+  function changeFilters(keep){
+    if(window.prxChosen || !keep) input.value='';
+    updateVersions(keep);
+    input.oninput();
+  }
+  brand.onchange=()=>{updateModels();changeFilters(0);};
+  model.onchange=()=>changeFilters(0);
+  generation.onchange=()=>changeFilters(1);
+  yearSelect.onchange=()=>changeFilters(2);
+  motor.onchange=()=>changeFilters(3);
   let index=[], makes=new Map();
   function label(r){
     if(r.length===7) return r[0]+' '+r[1]+' · '+r[4]+' CV · '+window.prxFuel(r[6])+' · '+r[2]+(r[3]?'–'+r[3]:' en adelante');
-    return r.slice(0,4).join(' · ');
+    return r.slice(0,4).join(' · ')+(r.length===11 && r[8]?' · '+r[8]:'');
   }
   function refresh(){
     const seen=new Set(), brands=new Map();
@@ -85,6 +138,7 @@
       brand.add(new Option(name,id));
     if(brands.has(selected)) brand.value=selected;
     updateModels(model.value);
+    updateVersions(3);
     total.textContent=index.length.toLocaleString('es-ES')+' fichas · '+brands.size+' marcas';
     if (!matches.hidden) input.oninput();
   }
@@ -101,15 +155,12 @@
     matches.replaceChildren();
     matches.hidden=!words.length && !brand.value;
     if(matches.hidden)return;
-    const found=index.filter(({row,make,fields,group})=>{
-      if(model.value && model.value!==group) return false;
+    const found=(model.value?candidates:index).filter(({row,make,fields})=>{
       if(brand.value && brand.value!==make) return false;
       if(peugeotModel && (row[0]!=='Peugeot' || !norm(row[1]).replace(/^e/,'').startsWith(peugeotModel))) return false;
       if(year){
-        if(row.length===11){ if(+row[8]!==+year)return false; } else {
-        const dates=row.length===7?[row[2],row[3]]:row[2].match(/(?:19|20)\d{2}/g);
-        if(!dates || +year<+dates[0] || +year>+(dates[1]||new Date().getFullYear()))return false;
-        }
+        const [from,to]=years(row);
+        if(!from || +year<from || +year>to)return false;
       }
       return terms.every(w=>{
         if(makes.has(w)) return make===w;
@@ -118,9 +169,13 @@
       });
     });
     const groups=new Map();
+    const byEngine=model.value && !motor.value && (generation.value || yearSelect.value ||
+      found.every(e=>e.spec.gen===unknown));
     for(const entry of found){
-      const id=entry.make+'|'+entry.group;
-      if(!groups.has(id)) groups.set(id,{title:entry.row[0]+' '+entry.family,rows:[]});
+      const detail=!model.value?'':byEngine?entry.spec.engine:entry.spec.gen;
+      const id=entry.make+'|'+entry.group+'|'+detail;
+      const title=detail || entry.row[0]+' '+entry.family;
+      if(!groups.has(id)) groups.set(id,{title,rows:[]});
       groups.get(id).rows.push(entry.row);
     }
     matches.scrollTop=0;
@@ -130,7 +185,7 @@
       summary.textContent=found.length.toLocaleString('es-ES')+(found.length===1?' coincidencia':' coincidencias');
       matches.append(summary);
     }
-    if (!found.length) matches.textContent = 'Sin coincidencias. Prueba solo con la marca y el modelo.';
+    if (!found.length) matches.textContent = 'Sin coincidencias. Prueba a quitar un filtro o acortar la búsqueda.';
     function paginate(items,parent,render,pageSize){
       let offset=0;
       function append(){
@@ -186,7 +241,7 @@
       section.ontoggle=()=>{if(section.open)versions();};
       if(groups.size===1){section.open=true;versions();}
     }
-    paginate([...groups.values()].sort((a,b)=>collator.compare(a.title,b.title)),matches,renderGroup,20);
+    paginate([...groups.values()].sort((a,b)=>(a.title===unknown)-(b.title===unknown)||collator.compare(a.title,b.title)),matches,renderGroup,20);
   };
   refresh();
   window.addEventListener('prx-spain-ready',refresh);
