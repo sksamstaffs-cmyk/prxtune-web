@@ -182,6 +182,7 @@
           section.append(button);
         },15);
       }
+      heading.onclick=versions;
       section.ontoggle=()=>{if(section.open)versions();};
       if(groups.size===1){section.open=true;versions();}
     }
