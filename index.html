@@ -24,7 +24,7 @@ select,input{background:var(--p2);color:var(--ink);border:1px solid var(--line);
 pre,.scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="performance.css">
+<link rel="stylesheet" href="performance.css?v=modelos1">
 </head>
 <body>
 <div id="cfgWarn">Falta configurar la conexión con Supabase (config.js).</div>
@@ -74,9 +74,11 @@ nav a:hover{color:var(--fl)}
   <div class="finder" id="proyectos">
     <h2>Busca tu coche</h2>
     <div class="quickSearch">
-      <label for="vehicleBrand">Filtrar por marca</label>
-      <select id="vehicleBrand" style="width:100%;margin-bottom:12px"><option value="">Todas las marcas</option></select>
-      <label for="quick">Marca, modelo, año, potencia o código de motor</label>
+      <div class="vehicleFilters">
+        <label>Marca<select id="vehicleBrand"><option value="">Todas las marcas</option></select></label>
+        <label>Modelo<select id="vehicleModel" disabled><option value="">Elige una marca</option></select></label>
+      </div>
+      <label for="quick">Busca por marca, modelo, motor, año o potencia</label>
       <input id="quick" type="search" aria-controls="matches" autocomplete="off" placeholder="Ej. SEAT, Golf, 150 CV o BMW 320d diésel">
       <div id="matches" hidden></div>
     </div>
@@ -388,7 +390,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 </script>
 <script src="directory.js"></script>
 <script src="news.js"></script>
-<script src="navigation.js?v=consulta5"></script>
+<script src="navigation.js?v=modelos1"></script>
 <script async src="espana.js"></script>
 </body>
 </html>

@@ -205,3 +205,16 @@ header img{max-width:28vw;height:auto}
 .ecuFeature:before{background:linear-gradient(0deg,#090a0b 0%,transparent 45%);height:55vw}
 #newsFeed .ecuFeature a,#newsPreview .ecuFeature a{font-size:14px;padding-inline:12px}
 }
+
+.vehicleFilters{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}
+.vehicleFilters select{display:block;width:100%;margin-top:6px;min-height:46px}
+.vehicleFilters select:disabled{opacity:.65}
+#matches{max-height:min(480px,58vh);padding:10px;border-radius:8px}
+#matches details{border:1px solid #393a3b;border-radius:6px;margin:8px 0;background:#191a1b}
+#matches summary{padding:14px;cursor:pointer;font-size:17px;font-weight:700;overflow-wrap:anywhere}
+#matches summary span{float:right;font-size:14px;color:#ccc;font-weight:400;margin:3px 0 0 8px}
+#matches details[open] summary,#matches summary:hover{color:var(--fl)}
+#matches details button{width:calc(100% - 20px);margin:0 10px 10px;padding:13px 15px;line-height:1.4;overflow-wrap:anywhere}
+#matches small{display:block;margin-top:5px;color:#ccc;font-size:14px}
+#matches button:hover,#matches button:focus-visible{border-color:var(--fl)}
+@media(max-width:520px){.vehicleFilters{grid-template-columns:1fr;gap:3px}#matches summary span{float:none;display:block;margin:4px 0 0 17px}}

@@ -27,10 +27,34 @@
   window.prxFuel=code=>fuels[code]||code;
   const norm = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
   const brand = byId('vehicleBrand');
-  brand.onchange = () => {
-    if(window.prxChosen) input.value='';
-    input.oninput();
-  };
+  const model=byId('vehicleModel');
+  const collator=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
+  // El BOE incluye el motor y el acabado en la misma columna que el modelo.
+  function family(row){
+    const name=row[1].trim();
+    if(row.length!==7 && row.length!==11) return name;
+    const clean=name.replace(/^Nvo\.\s+/i,'').replace(/([a-z])(?:ST)?\d[.,]\d.*$/i,'$1');
+    const series=clean.match(/^(?:serie|clase|series|grand|land|model|santa|new|alfa|range|cx|mx)\s+[^ ]+/i);
+    if(series) return series[0];
+    const bmw=norm(row[0])==='bmw' && clean.match(/^M?([1-8])\d\d/i);
+    if(bmw) return 'Serie '+bmw[1];
+    if(row.length===11) return clean;
+    return clean.split(/\s/)[0].replace(/\(.*$/,'') || name;
+  }
+  function updateModels(selected=''){
+    const options=new Map();
+    if(brand.value) for(const entry of index){
+      if(entry.make===brand.value && !options.has(entry.group))
+        options.set(entry.group,entry.family);
+    }
+    model.disabled=!brand.value;
+    model.replaceChildren(new Option(brand.value?'Todos los modelos':'Elige una marca',''));
+    for(const [id,title] of [...options].sort((a,b)=>collator.compare(a[1],b[1])))
+      model.add(new Option(title,id));
+    if(options.has(selected)) model.value=selected;
+  }
+  brand.onchange=()=>{updateModels();input.value='';input.oninput();};
+  model.onchange=()=>{input.value='';input.oninput();};
   let index=[], makes=new Map();
   function label(r){
     if(r.length===7) return r[0]+' '+r[1]+' · '+r[4]+' CV · '+window.prxFuel(r[6])+' · '+r[2]+(r[3]?'–'+r[3]:' en adelante');
@@ -50,7 +74,9 @@
       if(row.length!==7) fields.push(norm(row[2]),norm(row[3]));
       if(row[7]) fields.push(norm(row[7]));
       if(row.length===7 || row.length===11) fields.push(String(row.length===7?row[5]:row[10]));
-      index.push({row,make,fields});
+      const title=family(row);
+      fields.push(norm(title));
+      index.push({row,make,fields,family:title,group:norm(title)});
     }
     makes=brands;
     const selected=brand.value;
@@ -58,6 +84,7 @@
     for(const [id,name] of [...brands].sort((a,b)=>a[1].localeCompare(b[1],'es')))
       brand.add(new Option(name,id));
     if(brands.has(selected)) brand.value=selected;
+    updateModels(model.value);
     total.textContent=index.length.toLocaleString('es-ES')+' fichas · '+brands.size+' marcas';
     if (!matches.hidden) input.oninput();
   }
@@ -74,7 +101,8 @@
     matches.replaceChildren();
     matches.hidden=!words.length && !brand.value;
     if(matches.hidden)return;
-    const found=index.filter(({row,make,fields})=>{
+    const found=index.filter(({row,make,fields,group})=>{
+      if(model.value && model.value!==group) return false;
       if(brand.value && brand.value!==make) return false;
       if(peugeotModel && (row[0]!=='Peugeot' || !norm(row[1]).replace(/^e/,'').startsWith(peugeotModel))) return false;
       if(year){
@@ -88,7 +116,14 @@
         if(/^\d+cv$/.test(w)) return w===row[4]+'cv';
         return fields.some(field=>field.includes(w));
       });
-    }).map(entry=>entry.row);
+    });
+    const groups=new Map();
+    for(const entry of found){
+      const id=entry.make+'|'+entry.group;
+      if(!groups.has(id)) groups.set(id,{title:entry.row[0]+' '+entry.family,rows:[]});
+      groups.get(id).rows.push(entry.row);
+    }
+    matches.scrollTop=0;
     if(found.length) {
       const summary=document.createElement('div');
       summary.className='matchCount';
@@ -96,42 +131,82 @@
       matches.append(summary);
     }
     if (!found.length) matches.textContent = 'Sin coincidencias. Prueba solo con la marca y el modelo.';
-    let limit = 0;
-    function nextPage() {
-      const start = limit;
-      limit += 20;
-      for (const row of found.slice(start,limit)) {
-      const button = document.createElement('button');
-      button.textContent = label(row);
-      button.onclick = () => {
-        matches.hidden = true;
-        input.value = label(row);
-        window.prxChoose(row);
-        byId('result').scrollIntoView({block:'nearest'});
-      };
-      matches.append(button);
+    function paginate(items,parent,render,pageSize){
+      let offset=0;
+      function append(){
+        const start=offset;
+        for(const item of items.slice(start,start+pageSize)){
+          render(item);
+          offset++;
+        }
+        if(offset>=items.length)return;
+        const more=document.createElement('button');
+        more.textContent='Ver más ('+(items.length-offset)+' restantes)';
+        more.onclick=()=>{
+          const next=parent.childElementCount-1;
+          more.remove();
+          append();
+          const first=parent.children[next];
+          (first.querySelector('summary')||first).focus();
+        };
+        parent.append(more);
       }
-      if (found.length > limit) {
-        const more = document.createElement('button');
-        more.textContent = 'Ver más resultados (' + (found.length-limit) + ' restantes)';
-        more.onclick = () => { more.remove(); nextPage(); matches.children[limit-19]?.focus(); };
-        matches.append(more);
-      }
+      append();
     }
-    nextPage();
+    function renderGroup({title,rows}){
+      const section=document.createElement('details');
+      const heading=document.createElement('summary');
+      heading.textContent=title+' ';
+      const count=document.createElement('span');
+      count.textContent=rows.length+(rows.length===1?' versión':' versiones');
+      heading.append(count);
+      section.append(heading);
+      matches.append(section);
+      function versions(){
+        if(section.childElementCount>1)return;
+        paginate(rows,section,row=>{
+          const button=document.createElement('button');
+          const engine=document.createElement('strong');
+          const meta=document.createElement('small');
+          engine.textContent=row.length===7?row[1]:row[3].replace(/\s+\d+\s*cv\b/i,'').trim() || row[3];
+          const period=row.length===7 ? row[2]+(row[3]?'–'+row[3]:' en adelante') :
+            row.length===11 ? [row[2],row[8]].filter(Boolean).join(' · ') : row[2];
+          meta.textContent=[row[4]+' CV',window.prxFuel(row[6]),period].filter(Boolean).join(' · ');
+          button.append(engine,meta);
+          button.onclick=()=>{
+            matches.hidden=true;
+            input.value=label(row);
+            window.prxChoose(row);
+            byId('result').scrollIntoView({block:'nearest'});
+          };
+          section.append(button);
+        },15);
+      }
+      section.ontoggle=()=>{if(section.open)versions();};
+      if(groups.size===1){section.open=true;versions();}
+    }
+    paginate([...groups.values()].sort((a,b)=>collator.compare(a.title,b.title)),matches,renderGroup,20);
   };
   refresh();
   window.addEventListener('prx-spain-ready',refresh);
   input.onfocus = () => {if(window.prxChosen) input.select(); else input.oninput();};
-  input.onkeydown = e => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); matches.querySelector("button")?.focus(); }
-    if (e.key === 'Enter' && !matches.hidden) matches.querySelector("button")?.click();
-  };
-  matches.onkeydown = e => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+  const choices=()=>[...matches.querySelectorAll('summary,button')].filter(el=>el.getClientRects().length);
+  input.onkeydown=e=>{
+    if(matches.hidden)return;
+    const first=choices()[0];
+    if(e.key==='ArrowDown'){e.preventDefault();first?.focus();}
+    if(e.key==='Enter'){
       e.preventDefault();
-      (e.key === 'ArrowDown' ? e.target.nextElementSibling : e.target.previousElementSibling?.matches('button') ? e.target.previousElementSibling : input)?.focus();
+      if(first?.parentElement.open) first.nextElementSibling?.click();
+      else first?.click();
     }
+  };
+  matches.onkeydown=e=>{
+    if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+    e.preventDefault();
+    const list=choices();
+    const next=list.indexOf(e.target)+(e.key==='ArrowDown'?1:-1);
+    (next<0?input:list[next])?.focus();
   };
   document.addEventListener('keydown',e => { if(e.key==='Escape') matches.hidden=true; });
   document.addEventListener('click',e => {if(!e.target.closest('.quickSearch') && e.target!==matches && e.target.isConnected) matches.hidden=true;});
