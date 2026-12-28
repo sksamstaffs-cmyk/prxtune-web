@@ -31,9 +31,17 @@
   const collator=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
   // El BOE incluye el motor y el acabado en la misma columna que el modelo.
   function family(row){
-    const name=row[1].trim();
+    let name=row[1].trim().replace(/^(?:nuevo|nueva|n\.)\s+/i,'');
+    if(norm(row[0])==='mazda') name=name.replace(/^mazda\s*(?=\d|cx|mx)/i,'');
+    if(norm(row[0])==='alfaromeo') name=name.replace(/^alfa\s+(?=\d)/i,'');
+    if(norm(row[0])==='volkswagen' && /^new beetle\b/i.test(name)) return 'Beetle';
     if(row.length!==7 && row.length!==11) return name;
+    if(norm(row[0])==='ds') name=name.replace(/^ds\s+(\d)/i,'DS$1');
+    if(norm(row[0])==='mercedesbenz') name=name.replace(/^(?:mercedes-)?amg\s+(?=[a-z])/i,'');
+    if(norm(row[0])==='hyundai') name=name.replace(/^(i\d\d)(GD|FD|PD)\b/i,'$1');
     const clean=name.replace(/^Nvo\.\s+/i,'').replace(/([a-z])(?:ST)?\d[.,]\d.*$/i,'$1');
+    const mercedes=norm(row[0])==='mercedesbenz' && clean.match(/^(?:clase\s+)?([ABCEGSV])(?:\s|(?=\d{3}))/i);
+    if(mercedes) return 'Clase '+mercedes[1].toUpperCase();
     const series=clean.match(/^(?:serie|clase|series|grand|land|model|santa|new|alfa|range|cx|mx)\s+[^ ]+/i);
     if(series) return series[0];
     const bmw=norm(row[0])==='bmw' && clean.match(/^M?([1-8])\d\d/i);
@@ -54,7 +62,7 @@
     if(options.has(selected)) model.value=selected;
   }
   const generation=byId('vehicleGeneration'), yearSelect=byId('vehicleYear'), motor=byId('vehicleEngine');
-  const unknown='Sin generación indicada';
+  const unknown='Otras versiones por año';
   const currentYear=new Date().getFullYear();
   function years(row){
     if(row.length===11) return [+row[8],+row[8]];
@@ -62,12 +70,99 @@
     if(!dates) return [0,0];
     return [+dates[0],+(dates[1]||currentYear)];
   }
-  function version(row){
+  const chronology=window.prxGenerations || {};
+  const formatGen=([name,start,end])=>name+' ('+(end?start+'–'+end:'desde '+start)+')';
+  const originalGen=row=>row[2].trim().replace(/^\((.*)\)$/,'$1').replace(/(\d{4})-\b(\d{4})/g,'$1–$2').replace(/(\d{4})-(?=\)|$)/,'desde $1');
+  const types={
+    'volkswagen:golf':{'1H':'III','1J':'IV','5K':'VI','AU':'VII','CD':'VIII'},
+    'bmw:serie3':{'346':'E46','390':'E90','3L':'F30'},
+    'audi:a3':{'8L':'8L','8P':'8P','8V':'8V','8Y':'8Y'},
+    'seat:leon':{'1M':'1M','1P':'1P','5F':'5F','KL':'KL'},
+    'seat:ibiza':{'6K':'6K','6L':'6L','6J':'6J','KJ':'6F'}
+  };
+  function motorConflict(row){
+    if(row.length!==7)return false;
+    const diesel=/\b(?:TDI|HDI|DCI|CDI|CDTI|CRDI|TDCI)\b/i.test(row[1]);
+    const petrol=/\b(?:TSI|TFSI|FSI)\b/i.test(row[1]);
+    const liters=row[1].match(/\b([0-6])[.,](\d)\s*(?:TDI|TSI|TFSI|FSI|HDI|DCI|CDI|CDTI|CRDI|TDCI)\b/i);
+    return (petrol && row[6]==='D') || (diesel && row[6]==='G') ||
+      !!(liters && row[5]>0 && Math.abs(+liters[1]*1000+liters[2]*100-row[5])>180);
+  }
+  function generationFor(row,make,group){
+    const imported=row.length===7 || row.length===11;
+    const stated=imported?'':originalGen(row);
+    const [start,end]=years(row);
+    const base=make+':'+group;
+    let key=base;
+    if(make==='volkswagen' && /^t[456]$/.test(group)) return {gen:group.toUpperCase()};
+    if(base==='nissan:qashqai' && /\+\s*2/.test(row[1]))key='nissan:qashqai2';
+    if(imported){
+      const name=row[1].replace(/^Nvo\.\s+/i,'').trim();
+      // Utilizar el modelo más específico, p. ej. C4 Picasso antes que C4.
+      const parts=name.split(/\s+/).slice(0,4);
+      while(parts.length>1){
+        const full=make+':'+norm(parts.join(' '));
+        if(chronology[full] && !['volkswagen:golfgti','seat:leonst','seat:ibizast'].includes(full)){
+          key=full;
+          break;
+        }
+        parts.pop();
+      }
+      if(make==='bmw' && /^serie\d$/.test(group)){
+        const variant=norm(name).match(/activetourer|grantourer|grancoupe|touring|compact|coupe|cabrio|granturismo/);
+        const suffix=variant?.[0]==='granturismo'?'gt':variant?.[0];
+        if(suffix && chronology[key+suffix])key+=suffix;
+      }
+    }
+    const ranges=chronology[key]||[];
+    function describe(range){
+      const parent=chronology[base]?.find(([code,first,last])=>
+        code.split('/').includes(range[0]) && range[1]>=first && (!last || range[1]<=last));
+      return formatGen(parent || range);
+    }
+    if(!imported && stated && !/^\d{4}/.test(stated)){
+      const code=norm(stated.split(' (')[0]);
+      const direct=ranges.find(([label,first])=>Math.abs(first-start)<=2 &&
+        label.split(/[ /()]+/).some(part=>norm(part)===code));
+      return {gen:direct?formatGen(direct):stated};
+    }
+    if(!start || !ranges.length)return {gen:stated||unknown};
+    const text=row.length===11?row[2].split(' Motor:')[0]:row[1];
+    const codes=new Set(text.toUpperCase().split(/[^A-Z0-9]+/));
+    if(make==='mercedesbenz'){
+      const chassis=text.toUpperCase().match(/\b[WSCAXRV]?(\d{3})\b(?=\)|\/)/);
+      if(chassis){
+        const match=ranges.find(([label])=>label==='W'+chassis[1]);
+        if(match && /\([WSCAXRV]?\d{3}\)|Tipo \d{3}\//i.test(text))
+          return {gen:describe(match)};
+      }
+    }
+    if(row.length===11){
+      const type=text.match(/Tipo\s+([A-Z0-9]+)/i)?.[1]?.toUpperCase();
+      const prefix=Object.keys(types[base]||{}).find(id=>type?.startsWith(id));
+      const match=prefix && ranges.find(([code,first,last])=>code.split('/').includes(types[base][prefix]) &&
+        start>=first-1 && (!last || start<=last+1));
+      if(match)return {gen:describe(match),estimated:true};
+    }
+    const explicit=ranges.filter(([label,first,last])=>start>=first-1 && (!last||start<=last+1) &&
+      label.split(/[ /()]+/).some(c=>/^(?:[A-Z]{1,2}\d{1,3}[A-Z]?|\d[A-Z]|I{2,3}|IV|VI{0,3})$/.test(c) && codes.has(c)));
+    if(explicit.length===1)return {gen:describe(explicit[0])};
+    // Un año de matriculación aislado no distingue generaciones solapadas.
+    const lastYear=end;
+    const started=ranges.filter(([,first,last])=>start>=first && (!last||start<=last));
+    const fits=started.filter(([,first,last])=>!last || lastYear<=last);
+    // Algunos periodos comerciales se prolongan hasta el cierre del listado.
+    const continuing=started.filter(([,first,last])=>!last || last>start);
+    const possible=fits.length?fits:row.length!==7?[]:
+      lastYear>start && continuing.length===1 ? continuing : started;
+    if(possible.length!==1)return {gen:stated||unknown};
+    return {gen:describe(possible[0]),estimated:true};
+  }
+  function version(entry){
+    const {row,gen}=entry;
     const [from,to]=years(row);
-    const gen=row.length===7 || row.length===11 ? unknown :
-      row[2].trim().replace(/^\((.*)\)$/,'$1').replace(/(\d{4})-\b(\d{4})/g,'$1–$2').replace(/(\d{4})-(?=\)|$)/,'desde $1') || unknown;
     const cc=row.length===7?row[5]:row[10];
-    const engine=row.length===7 || row.length===11 ?
+    const engine=entry.review?'Motor por confirmar':row.length===7 || row.length===11 ?
       [cc>0?cc+' cm³':'',window.prxFuel(row[6]),row[4]+' CV'].filter(Boolean).join(' · ') :
       row[3].trim()+' · '+window.prxFuel(row[6]);
     return {gen,from,to,engine};
@@ -78,14 +173,19 @@
     if(selected && values.includes(selected)) select.value=selected;
   }
   let candidates=[];
+  function compareGenerations(a,b){
+    const first=label=>Number(label.match(/(?:19|20)\d{2}/)?.[0]||9999);
+    return (a===unknown)-(b===unknown)||first(a)-first(b)||collator.compare(a,b);
+  }
   function updateVersions(keep=0){
     byId('versionFilters').hidden=!model.value;
     if(!model.value){candidates=[];return;}
     const entries=index.filter(e=>e.make===brand.value && e.group===model.value);
-    for(const e of entries) e.spec ??= version(e.row);
-    const gens=[...new Set(entries.map(e=>e.spec.gen))].sort((a,b)=>
-      (a===unknown)-(b===unknown)||collator.compare(a,b));
+    for(const e of entries) e.spec ??= version(e);
+    const gens=[...new Set(entries.map(e=>e.spec.gen))].sort(compareGenerations);
     fill(generation,'Todas las generaciones',gens,keep>=1 && generation.value);
+    generation.disabled=gens.length===1 && gens[0]===unknown;
+    if(generation.disabled)generation.replaceChildren(new Option('Filtra por año o motor',''));
     const byGen=entries.filter(e=>!generation.value || e.spec.gen===generation.value);
     const yearsAvailable=new Set();
     for(const {spec} of byGen){
@@ -110,9 +210,10 @@
   motor.onchange=()=>changeFilters(3);
   let index=[], makes=new Map();
   function label(r){
-    if(r.length===7) return r[0]+' '+r[1]+' · '+r[4]+' CV · '+window.prxFuel(r[6])+' · '+r[2]+(r[3]?'–'+r[3]:' en adelante');
+    if(r.length===7) return r[0]+' '+r[1]+' · '+r[4]+' CV · '+(motorConflict(r)?'Motor por confirmar':window.prxFuel(r[6]))+' · '+r[2]+(r[3]?'–'+r[3]:' en adelante');
     return r.slice(0,4).join(' · ')+(r.length===11 && r[8]?' · '+r[8]:'');
   }
+  const generationCache=new WeakMap();
   function refresh(){
     const seen=new Set(), brands=new Map();
     const rows=[...window.PRX_CARS,...(window.prxSpain||[]),...(window.PRX_REFERENCES||[])];
@@ -123,13 +224,22 @@
       seen.add(key);
       const make=norm(row[0]);
       brands.set(make,row[0]);
-      const fields=[make,norm(row[1]),norm(window.prxFuel(row[6])),row[4]+'cv'];
+      const review=motorConflict(row);
+      const fields=[make,norm(row[1]),review?'':norm(window.prxFuel(row[6])),row[4]+'cv'];
       if(row.length!==7) fields.push(norm(row[2]),norm(row[3]));
       if(row[7]) fields.push(norm(row[7]));
-      if(row.length===7 || row.length===11) fields.push(String(row.length===7?row[5]:row[10]));
+      if(!review && (row.length===7 || row.length===11)) fields.push(String(row.length===7?row[5]:row[10]));
       const title=family(row);
       fields.push(norm(title));
-      index.push({row,make,fields,family:title,group:norm(title)});
+      const group=norm(title);
+      if(!generationCache.has(row))generationCache.set(row,generationFor(row,make,group));
+      const {gen,estimated}=generationCache.get(row);
+      if(gen!==unknown)fields.push(norm(gen.split(' (')[0]));
+      // Ajustar el intervalo comercial a la generación sin modificar el catálogo.
+      const end=row.length===7 && gen.match(/–(\d{4})\)$/);
+      const display=end && +end[1]>=+row[2] && (!row[3] || +row[3]>+end[1]) ? row.slice() : row;
+      if(display!==row)display[3]=end[1];
+      index.push({row:display,review,make,fields,family:title,group,gen,estimated});
     }
     makes=brands;
     const selected=brand.value;
@@ -172,11 +282,12 @@
     const byEngine=model.value && !motor.value && (generation.value || yearSelect.value ||
       found.every(e=>e.spec.gen===unknown));
     for(const entry of found){
-      const detail=!model.value?'':byEngine?entry.spec.engine:entry.spec.gen;
+      const detail=!model.value?'':byEngine?entry.spec.engine:
+        entry.gen===unknown && entry.spec.from?'Año de referencia · '+entry.spec.from:entry.gen;
       const id=entry.make+'|'+entry.group+'|'+detail;
       const title=detail || entry.row[0]+' '+entry.family;
       if(!groups.has(id)) groups.set(id,{title,rows:[]});
-      groups.get(id).rows.push(entry.row);
+      groups.get(id).rows.push(entry);
     }
     matches.scrollTop=0;
     if(found.length) {
@@ -219,19 +330,27 @@
       matches.append(section);
       function versions(){
         if(section.childElementCount>1)return;
-        paginate(rows,section,row=>{
+        paginate(rows,section,({row,gen,estimated,review})=>{
           const button=document.createElement('button');
           const engine=document.createElement('strong');
           const meta=document.createElement('small');
           engine.textContent=row.length===7?row[1]:row[3].replace(/\s+\d+\s*cv\b/i,'').trim() || row[3];
           const period=row.length===7 ? row[2]+(row[3]?'–'+row[3]:' en adelante') :
             row.length===11 ? [row[2],row[8]].filter(Boolean).join(' · ') : row[2];
-          meta.textContent=[row[4]+' CV',window.prxFuel(row[6]),period].filter(Boolean).join(' · ');
+          const generationText=gen===unknown || (row.length!==7 && row.length!==11)?'':gen.split(' (')[0]+(estimated?' (estimada)':'');
+          meta.textContent=[generationText,row[4]+' CV',review?'Motor por confirmar':window.prxFuel(row[6]),period].filter(Boolean).join(' · ');
           button.append(engine,meta);
           button.onclick=()=>{
             matches.hidden=true;
             input.value=label(row);
-            window.prxChoose(row);
+            window.prxChoose(row,review);
+            if(generationText){
+              window.prxSummary+=' · Generación '+generationText;
+              const info=document.createElement('p');
+              info.className='note';
+              info.textContent='Generación '+generationText;
+              byId('result').querySelector('.rhead')?.after(info);
+            }
             byId('result').scrollIntoView({block:'nearest'});
           };
           section.append(button);
@@ -241,7 +360,7 @@
       section.ontoggle=()=>{if(section.open)versions();};
       if(groups.size===1){section.open=true;versions();}
     }
-    paginate([...groups.values()].sort((a,b)=>(a.title===unknown)-(b.title===unknown)||collator.compare(a.title,b.title)),matches,renderGroup,20);
+    paginate([...groups.values()].sort((a,b)=>model.value && !byEngine?compareGenerations(a.title,b.title):collator.compare(a.title,b.title)),matches,renderGroup,20);
   };
   refresh();
   window.addEventListener('prx-spain-ready',refresh);

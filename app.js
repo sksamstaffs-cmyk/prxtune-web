@@ -13,7 +13,8 @@ const F = {D:[[1,1],[1.24,1.25],[1.30,1.32],[1.45,1.42],null], G:[[1,1],[1.20,1.
 const STAGES = [['Serie','Original de fábrica'],['Stage 1','Coche de serie'],['Stage 1+','Escape y admisión mejorados'],['Stage 2','Turbo mejorado'],['Stage 3','Preparación a medida: consúltanos']];
 const OPTS = ['Multimapa','Launch control','Rolling anti-lag','Hardcut a elegir'];
 let stageSel=1, car=null;
-window.prxChoose = row => { car=row; stageSel=1; render(); };
+let reviewMotor=false;
+window.prxChoose = (row,review=false) => { reviewMotor=review; car=row; stageSel=1; render(); };
 function render() {
   const r = $('result');
   window.prxSummary = '';
@@ -23,20 +24,22 @@ function render() {
     const [brand,version,from,to,cv,cc,fuel]=car;
     const period=to ? from+'–'+to : 'Desde '+from+' (fin sin indicar)';
     window.prxChosen=brand+' '+version+' '+cv+' CV · '+period;
-    window.prxSummary = [window.prxFuel(fuel),cc && cc+' cm³','Potencia de ficha · '+cv+' CV','Fuente · BOE, España'].filter(Boolean).join(' · ');
+    const motorInfo=reviewMotor?'Motor por confirmar · Comprueba el código de motor con PRX':
+      [window.prxFuel(fuel),cc && cc+' cm³'].filter(Boolean).join(' · ');
+    window.prxSummary = motorInfo+' · Potencia de ficha · '+cv+' CV';
     r.innerHTML=`<div class="rhead"><b>${esc(brand+' '+version)}</b></div>
-      <p>${esc(period)} · ${esc(window.prxFuel(fuel))}${cc?' · '+cc+' cm³':''}</p>
+      <p>${esc(period)} · ${esc(motorInfo)}</p>
       <div class="factory"><div>Potencia de ficha<b>${cv} CV</b></div></div>
-      <p class="note">España · BOE, anexo I de la Orden HAC/1501/2025. El periodo corresponde a la comercialización. Confirma la versión y la compatibilidad con PRX.</p>`;
+      <p class="note">El periodo corresponde a la comercialización. Confirma la versión y la compatibilidad con PRX.</p>`;
     return;
   }
   if (car.length === 11) {
     const [brand,model,type,motor,cv,nm,fuel,ref,year,kw,cc] = car;
-    window.prxSummary = 'Serie · '+cv+' CV · '+nm+' Nm · '+kw+' kW · '+cc+' cm³\nFuente · ASTRA Suiza '+ref+' ('+year+'). La versión española puede variar.';
+    window.prxSummary = 'Serie · '+cv+' CV · '+nm+' Nm · '+kw+' kW · '+cc+' cm³ · Homologación '+year;
     r.innerHTML = `<div class="rhead"><b>${esc(brand+' '+model)}</b><span>${esc(type)}</span></div>
       <p>${esc(motor)} · ${window.prxFuel(fuel)} · ${cc} cm³</p>
       <div class="factory"><div>Potencia de serie<b>${cv} CV</b>${kw} kW</div><div>Par de serie<b>${nm} Nm</b></div></div>
-      <p class="note">Homologación suiza ASTRA ${esc(ref)} (${year}). ${['C','F'].includes(fuel)?'Valores del motor térmico. La potencia combinada puede ser distinta.':'Potencia convertida a CV y redondeada.'} La versión española puede variar.</p>
+      <p class="note">Año de homologación: ${esc(year)}. ${['C','F'].includes(fuel)?'Valores del motor térmico. La potencia combinada puede ser distinta.':'Potencia convertida a CV y redondeada.'} La versión española puede variar.</p>
       <p>Consulta con PRX qué Stage admite tu motor y la ganancia prevista.</p>`;
     return;
   }

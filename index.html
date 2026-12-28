@@ -84,14 +84,14 @@ nav a:hover{color:var(--fl)}
           <label>Año<select id="vehicleYear"></select></label>
           <label>Motor<select id="vehicleEngine"></select></label>
         </div>
-        <p class="note">Puedes elegir el año o el motor aunque no sepas la generación. En las fichas ASTRA, el año corresponde a la homologación.</p>
+        <p class="note">Puedes elegir el año o el motor aunque no sepas la generación. Las generaciones estimadas por fecha son orientativas. Comprueba el código de motor.</p>
       </div>
       <label for="quick">Busca por marca, modelo, motor, año o potencia</label>
       <input id="quick" type="search" aria-controls="matches" autocomplete="off" placeholder="Ej. SEAT, Golf, 150 CV o BMW 320d diésel">
       <div id="matches" hidden></div>
     </div>
     <div id="result" style="margin-top:18px"></div>
-    <p class="note" style="margin:12px 0 0">Datos de PRX, <a href="https://www.boe.es/buscar/doc.php?id=BOE-A-2025-26357" target="_blank" rel="noopener">BOE</a> y <a href="https://opendata.astra.admin.ch/ivzod/4000-Typengenehmigungen_TAS/4300-Datensaetze/" target="_blank" rel="noopener">ASTRA Suiza</a>. Comprueba el código de motor. Las ganancias son orientativas.</p>
+    <p class="note" style="margin:12px 0 0">Las ganancias son orientativas.</p>
   </div>
 </div></section>
 
@@ -330,16 +330,17 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
   </div>
 </div></main>
 
-<footer><div class="wrap">© PRX Tune · Reprogramación de centralitas · prxtune.com</div></footer>
+<footer><div class="wrap">© PRX Tune · Reprogramación de centralitas · prxtune.com · <a href="creditos.txt">Créditos</a></div></footer>
 <div id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="cars.js"></script>
+<script src="generations.js?v=gen2"></script>
 <script src="edc15dtc.js"></script>
 <script src="astra.js"></script>
 <script src="session.js?v=consulta5"></script>
-<script src="app.js?v=consulta5"></script>
+<script src="app.js?v=gen2"></script>
 <script src="extra.js"></script>
 <script src="provinces.js"></script>
 <script src="map.js"></script>
@@ -398,7 +399,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 </script>
 <script src="directory.js"></script>
 <script src="news.js"></script>
-<script src="navigation.js?v=versiones1"></script>
+<script src="navigation.js?v=gen2"></script>
 <script async src="espana.js"></script>
 </body>
 </html>
