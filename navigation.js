@@ -209,8 +209,8 @@
   yearSelect.onchange=()=>changeFilters(2);
   motor.onchange=()=>changeFilters(3);
   let index=[], makes=new Map();
-  function label(r){
-    if(r.length===7) return r[0]+' '+r[1]+' · '+r[4]+' CV · '+(motorConflict(r)?'Motor por confirmar':window.prxFuel(r[6]))+' · '+r[2]+(r[3]?'–'+r[3]:' en adelante');
+  function label(r,review=motorConflict(r)){
+    if(r.length===7) return r[0]+' '+r[1]+' · '+r[4]+' CV · '+(review?'Motor por confirmar':window.prxFuel(r[6]))+' · '+r[2]+(r[3]?'–'+r[3]:' en adelante');
     return r.slice(0,4).join(' · ')+(r.length===11 && r[8]?' · '+r[8]:'');
   }
   const generationCache=new WeakMap();
@@ -218,28 +218,32 @@
     const seen=new Set(), brands=new Map();
     const rows=[...window.PRX_CARS,...(window.prxSpain||[]),...(window.PRX_REFERENCES||[])];
     index=[];
-    for(const row of rows){
-      const key=norm(label(row));
+    for(const original of rows){
+      const key=norm(label(original));
       if(seen.has(key))continue;
       seen.add(key);
+      const fix=window.prxCatalogCorrections?.[JSON.stringify(original)];
+      const row=fix ? original.slice() : original;
+      if(fix?.brand)row[0]=fix.brand;
+      if(fix?.engine)[row[1],row[5],row[6]]=fix.engine;
       const make=norm(row[0]);
       brands.set(make,row[0]);
-      const review=motorConflict(row);
+      const review=!fix?.engine && motorConflict(row);
       const fields=[make,norm(row[1]),review?'':norm(window.prxFuel(row[6])),row[4]+'cv'];
       if(row.length!==7) fields.push(norm(row[2]),norm(row[3]));
       if(row[7]) fields.push(norm(row[7]));
       if(!review && (row.length===7 || row.length===11)) fields.push(String(row.length===7?row[5]:row[10]));
-      const title=family(row);
+      const title=fix?.model || family(row);
       fields.push(norm(title));
       const group=norm(title);
-      if(!generationCache.has(row))generationCache.set(row,generationFor(row,make,group));
+      if(!generationCache.has(row))generationCache.set(row,fix?.gen ? {gen:fix.gen,estimated:true} : generationFor(row,make,group));
       const {gen,estimated}=generationCache.get(row);
       if(gen!==unknown)fields.push(norm(gen.split(' (')[0]));
       // Ajustar el intervalo comercial a la generación sin modificar el catálogo.
       const end=row.length===7 && gen.match(/–(\d{4})\)$/);
       const display=end && +end[1]>=+row[2] && (!row[3] || +row[3]>+end[1]) ? row.slice() : row;
       if(display!==row)display[3]=end[1];
-      index.push({row:display,review,make,fields,family:title,group,gen,estimated});
+      index.push({row:display,engineEstimate:!!fix?.engine,review,make,fields,family:title,group,gen,estimated});
     }
     makes=brands;
     const selected=brand.value;
@@ -330,7 +334,7 @@
       matches.append(section);
       function versions(){
         if(section.childElementCount>1)return;
-        paginate(rows,section,({row,gen,estimated,review})=>{
+        paginate(rows,section,({row,gen,estimated,review,engineEstimate})=>{
           const button=document.createElement('button');
           const engine=document.createElement('strong');
           const meta=document.createElement('small');
@@ -338,12 +342,12 @@
           const period=row.length===7 ? row[2]+(row[3]?'–'+row[3]:' en adelante') :
             row.length===11 ? [row[2],row[8]].filter(Boolean).join(' · ') : row[2];
           const generationText=gen===unknown || (row.length!==7 && row.length!==11)?'':gen.split(' (')[0]+(estimated?' (estimada)':'');
-          meta.textContent=[generationText,row[4]+' CV',review?'Motor por confirmar':window.prxFuel(row[6]),period].filter(Boolean).join(' · ');
+          meta.textContent=[generationText,row[4]+' CV',review?'Motor por confirmar':window.prxFuel(row[6]),engineEstimate?"Motor orientativo":"",period].filter(Boolean).join(' · ');
           button.append(engine,meta);
           button.onclick=()=>{
             matches.hidden=true;
-            input.value=label(row);
-            window.prxChoose(row,review);
+            input.value=label(row,review);
+            window.prxChoose(row,review,engineEstimate);
             if(generationText){
               window.prxSummary+=' · Generación '+generationText;
               const info=document.createElement('p');

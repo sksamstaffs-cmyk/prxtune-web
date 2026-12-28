@@ -25,3 +25,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Contraste adicional de versiones y motorizaciones
+Vehicle Certification Agency (Reino Unido), archivos históricos de consumos y emisiones. https://carfueldata.vehicle-certification-agency.gov.uk/downloads/default.aspx
+gor3a/vehicle-makes-models, Open Database License. https://github.com/gor3a/vehicle-makes-models
+https://opendatacommons.org/licenses/odbl/1-0/
+Fichas técnicas de fabricantes y cronologías de modelos de Wikipedia en inglés (https://en.wikipedia.org/). Se han contrastado datos técnicos y fechas. Las estimaciones no identifican un vehículo individual.

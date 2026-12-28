@@ -13,8 +13,8 @@ const F = {D:[[1,1],[1.24,1.25],[1.30,1.32],[1.45,1.42],null], G:[[1,1],[1.20,1.
 const STAGES = [['Serie','Original de fábrica'],['Stage 1','Coche de serie'],['Stage 1+','Escape y admisión mejorados'],['Stage 2','Turbo mejorado'],['Stage 3','Preparación a medida: consúltanos']];
 const OPTS = ['Multimapa','Launch control','Rolling anti-lag','Hardcut a elegir'];
 let stageSel=1, car=null;
-let reviewMotor=false;
-window.prxChoose = (row,review=false) => { reviewMotor=review; car=row; stageSel=1; render(); };
+let reviewMotor=false, estimatedMotor=false;
+window.prxChoose = (row,review=false,estimate=false) => { estimatedMotor=estimate; reviewMotor=review; car=row; stageSel=1; render(); };
 function render() {
   const r = $('result');
   window.prxSummary = '';
@@ -25,7 +25,7 @@ function render() {
     const period=to ? from+'–'+to : 'Desde '+from+' (fin sin indicar)';
     window.prxChosen=brand+' '+version+' '+cv+' CV · '+period;
     const motorInfo=reviewMotor?'Motor por confirmar · Comprueba el código de motor con PRX':
-      [window.prxFuel(fuel),cc && cc+' cm³'].filter(Boolean).join(' · ');
+      [estimatedMotor?"Motor orientativo":"",window.prxFuel(fuel),cc && cc+' cm³'].filter(Boolean).join(' · ');
     window.prxSummary = motorInfo+' · Potencia de ficha · '+cv+' CV';
     r.innerHTML=`<div class="rhead"><b>${esc(brand+' '+version)}</b></div>
       <p>${esc(period)} · ${esc(motorInfo)}</p>
