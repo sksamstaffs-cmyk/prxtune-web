@@ -31,3 +31,6 @@ Vehicle Certification Agency (Reino Unido), archivos históricos de consumos y e
 gor3a/vehicle-makes-models, Open Database License. https://github.com/gor3a/vehicle-makes-models
 https://opendatacommons.org/licenses/odbl/1-0/
 Fichas técnicas de fabricantes y cronologías de modelos de Wikipedia en inglés (https://en.wikipedia.org/). Se han contrastado datos técnicos y fechas. Las estimaciones no identifican un vehículo individual.
+
+Segunda revisión de las estimaciones del catálogo
+Contraste de generaciones, fechas y motores con Auto-Data.net (https://www.auto-data.net/en/), Wikipedia en alemán (https://de.wikipedia.org/), Volkswagen Newsroom (https://www.volkswagen-newsroom.com/), km77 (https://www.km77.com/) y documentación técnica de Renault.
